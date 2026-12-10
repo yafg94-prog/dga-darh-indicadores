@@ -2,89 +2,70 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard Meta DARH - Fórmulas y Resultados</title>
+    <title>Dashboard Reportes DARH - Data Lake</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; margin: 0; padding: 20px; }
         .container { max-width: 1200px; margin: auto; }
         header { background: #003366; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        .formula-box { background: #fff3cd; border-left: 5px solid #ffc107; padding: 15px; margin: 15px 0; font-family: monospace; font-size: 16px; }
-        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
-        .stat { text-align: center; border-bottom: 3px solid #003366; padding-bottom: 10px; }
-        .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 13px; text-transform: uppercase; }
-        .stat p { font-size: 24px; margin: 0; font-weight: bold; color: #003366; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 5px solid #003366; }
+        .card h2 { margin-top: 0; color: #003366; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .stat { text-align: center; background: #f8f9fa; padding: 15px; border-radius: 8px; }
+        .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 12px; text-transform: uppercase; }
+        .stat p { font-size: 22px; margin: 0; font-weight: bold; color: #003366; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: center; }
         th, td { border: 1px solid #ddd; padding: 8px; }
         th { background-color: #003366; color: white; }
-        tr:nth-child(even) { background-color: #f9f9f9; }
-        .total-row { font-weight: bold; background-color: #e0e0e0 !important; }
-        .explicacion { font-size: 12px; color: #555; margin-top: 15px; background: #f8f9fa; padding: 15px; border-radius: 5px; }
-        .explicacion ul { margin: 5px 0; padding-left: 20px; }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Dashboard Meta Colectiva DARH 2026</h1>
+            <h1>Dashboard de Reportes DARH (Data Lake)</h1>
             <p>Última actualización: <span id="fecha">Cargando...</span></p>
         </header>
 
-        <div class="card">
-            <h2>Indicador Principal: Resolución de Expedientes</h2>
-            <div class="formula-box">
-                <strong>Fórmula Oficial:</strong><br>
-                (N° de Expedientes Resueltos en el año t / N° Total de Expedientes del Programa Anual para el año t) * 100
-            </div>
-            <p><strong>¿Cómo se calculó en esta consulta?</strong></p>
-            <p id="explicacion-calculo" style="color: #555; font-size: 15px;">Cargando datos...</p>
-        </div>
-
-        <div class="grid">
-            <div class="stat"><h3>Total Consultados</h3><p id="total">0</p></div>
-            <div class="stat"><h3>Resueltos</h3><p id="resueltos" style="color:#27ae60;">0</p></div>
-            <div class="stat"><h3>Pendientes</h3><p id="pendientes" style="color:#f39c12;">0</p></div>
-            <div class="stat"><h3>% Avance (Meta 9550)</h3><p id="porcentaje" style="color:#2980b9;">0%</p></div>
-        </div>
-
-        <div class="card">
-            <h2>Desglose de Componentes (Minuta DARH)</h2>
-            <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
-                <div class="stat" style="border-bottom-color: #e74c3c;"><h3>Comp 1: &gt; 2 Años</h3><p id="c1">0</p></div>
-                <div class="stat" style="border-bottom-color: #e67e22;"><h3>Comp 2: SSR</h3><p id="c2">0</p></div>
-                <div class="stat" style="border-bottom-color: #f1c40f;"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
-                <div class="stat" style="border-bottom-color: #2ecc71;"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
-            </div>
-            
-            <!-- NUEVA SECCIÓN DE EXPLICACIÓN -->
-            <div class="explicacion">
-                <strong>ℹ️ ¿Cómo se calcula cada columna?</strong>
-                <ul>
-                    <li><strong>Comp 1 (> 2 Años):</strong> Expedientes Resueltos de tipo ND, NR, VF, VPC, VT, UA, NE, VUC que ingresaron antes del año 2024.</li>
-                    <li><strong>Comp 2 (SSR):</strong> Expedientes resueltos donde el solicitante contiene palabras como "sanitaria", "rural", "SSR", "Aguas Andinas", etc.</li>
-                    <li><strong>Comp 3 (Volumen):</strong> Expedientes resueltos de los mismos tipos que Comp 1, pero que ingresaron desde el año 2024 en adelante.</li>
-                    <li><strong>Comp 4 (Obras):</strong> Expedientes resueltos de tipo VP (Modificación de cauce) y VC (Construcción).</li>
-                </ul>
+        <!-- R1: REPORTE CDC -->
+        <div class="card" style="border-top-color: #e74c3c;">
+            <h2>R1: Reporte Gestión DARH (CDC) - Stock, Ingresos y Egresos</h2>
+            <div class="grid">
+                <div class="stat"><h3>Total Base Consultada</h3><p id="r1_total">0</p></div>
+                <div class="stat"><h3>Resueltos (Egresos)</h3><p id="r1_resueltos" style="color:#27ae60;">0</p></div>
+                <div class="stat"><h3>Pendientes (Stock)</h3><p id="r1_pendientes" style="color:#f39c12;">0</p></div>
             </div>
         </div>
 
-        <div class="card">
-            <h2>Programa por Región (Estructura Tabla PDF)</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Región</th>
-                        <th>t &gt; 2 años</th>
-                        <th>SSR</th>
-                        <th>Volumen</th>
-                        <th>Obras</th>
-                        <th>Total (1+2+3+4)</th>
-                        <th>Recep. Obras</th>
-                        <th>4°/6° T</th>
-                    </tr>
-                </thead>
-                <tbody id="tbody-regiones"></tbody>
-            </table>
+        <!-- R6: RESUELTOS -->
+        <div class="card" style="border-top-color: #3498db;">
+            <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
+            <p style="font-size: 13px; color: #666;">Desglose de los expedientes que ya terminaron su tramitación.</p>
+            <div class="grid" style="grid-template-columns: 1fr 1fr;">
+                <div><canvas id="grafico_r6_anio"></canvas></div>
+                <div><canvas id="grafico_r6_tipo"></canvas></div>
+            </div>
         </div>
+
+        <!-- R8: OBRAS -->
+        <div class="card" style="border-top-color: #9b59b6;">
+            <h2>R8: Reporte de Obras (VP y VC)</h2>
+            <div class="grid">
+                <div class="stat"><h3>Modificación de Cauce (VP)</h3><p id="r8_vp">0</p></div>
+                <div class="stat"><h3>Construcción (VC)</h3><p id="r8_vc">0</p></div>
+            </div>
+        </div>
+
+        <!-- MINUTA DARH (La que ya teníamos) -->
+        <div class="card" style="border-top-color: #2ecc71;">
+            <h2>Meta Colectiva DARH (Minuta)</h2>
+            <div class="grid">
+                <div class="stat"><h3>Comp 1: > 2 Años</h3><p id="c1">0</p></div>
+                <div class="stat"><h3>Comp 2: SSR</h3><p id="c2">0</p></div>
+                <div class="stat"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
+                <div class="stat"><h3>Comp 4: Obras</h3><p id="c4">0</p></div>
+            </div>
+        </div>
+
     </div>
     <script src="app.js"></script>
 </body>
