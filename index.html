@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard DARH - Meta Colectiva</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f5; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; }
+        header { background: #003366; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .grid { display: flex; gap: 20px; text-align: center; }
+        .stat { flex: 1; padding: 15px; border-radius: 8px; background: #f8f9fa; border-left: 5px solid #003366; }
+        .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 14px; }
+        .stat p { font-size: 28px; margin: 0; font-weight: bold; color: #003366; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Dashboard Gestión DARH</h1>
+            <p>Meta Colectiva: Resolución de Expedientes</p>
+            <small>Última actualización: <span id="fecha">Cargando...</span></small>
+        </header>
+
+        <div class="card grid">
+            <div class="stat"><h3>Total Consultados</h3><p id="total">0</p></div>
+            <div class="stat"><h3>Resueltos</h3><p id="resueltos" style="color: #27ae60;">0</p></div>
+            <div class="stat"><h3>Pendientes</h3><p id="pendientes" style="color: #f39c12;">0</p></div>
+        </div>
+
+        <div class="card">
+            <h2>Estado de los Expedientes</h2>
+            <canvas id="graficoEstados" width="400" height="150"></canvas>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
