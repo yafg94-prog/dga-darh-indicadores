@@ -2,51 +2,78 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard Meta Colectiva DARH</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Dashboard Meta DARH - Fórmulas y Resultados</title>
     <style>
         body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; margin: 0; padding: 20px; }
-        .container { max-width: 1000px; margin: auto; }
+        .container { max-width: 1200px; margin: auto; }
         header { background: #003366; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 14px; }
-        .stat p { font-size: 28px; margin: 0; font-weight: bold; color: #003366; }
-        .progress-container { background: #e0e0e0; border-radius: 10px; height: 30px; margin-top: 10px; overflow: hidden; }
-        .progress-bar { background: #27ae60; height: 100%; color: white; text-align: center; line-height: 30px; font-weight: bold; transition: width 0.5s; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .formula-box { background: #fff3cd; border-left: 5px solid #ffc107; padding: 15px; margin: 15px 0; font-family: monospace; font-size: 16px; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat { text-align: center; border-bottom: 3px solid #003366; padding-bottom: 10px; }
+        .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 13px; text-transform: uppercase; }
+        .stat p { font-size: 24px; margin: 0; font-weight: bold; color: #003366; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: center; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        th { background-color: #003366; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .total-row { font-weight: bold; background-color: #e0e0e0 !important; }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Dashboard Meta Colectiva DARH</h1>
+            <h1>Dashboard Meta Colectiva DARH 2026</h1>
             <p>Última actualización: <span id="fecha">Cargando...</span></p>
         </header>
 
-        <div class="card" style="margin-bottom: 20px;">
-            <h2>Progreso Meta Global (9.550 Expedientes)</h2>
-            <div class="progress-container">
-                <div class="progress-bar" id="barra-meta">0%</div>
+        <!-- SECCIÓN: FÓRMULA Y CÁLCULO -->
+        <div class="card">
+            <h2>Indicador Principal: Resolución de Expedientes</h2>
+            <div class="formula-box">
+                <strong>Fórmula Oficial:</strong><br>
+                (N° de Expedientes Resueltos en el año t / N° Total de Expedientes del Programa Anual para el año t) * 100
             </div>
-            <p style="text-align: right; color: #666; margin-top: 5px;">
-                <span id="resueltos-meta">0</span> resueltos de 9.550
-            </p>
+            <p><strong>¿Cómo se calculó en esta consulta?</strong></p>
+            <p id="explicacion-calculo" style="color: #555; font-size: 15px;">Cargando datos...</p>
         </div>
 
         <div class="grid">
-            <div class="card stat"><h3>Total en Base</h3><p id="total">0</p></div>
-            <div class="card stat"><h3>Resueltos</h3><p id="resueltos" style="color:#27ae60;">0</p></div>
-            <div class="card stat"><h3>Pendientes</h3><p id="pendientes" style="color:#f39c12;">0</p></div>
+            <div class="stat"><h3>Total Consultados</h3><p id="total">0</p></div>
+            <div class="stat"><h3>Resueltos</h3><p id="resueltos" style="color:#27ae60;">0</p></div>
+            <div class="stat"><h3>Pendientes</h3><p id="pendientes" style="color:#f39c12;">0</p></div>
+            <div class="stat"><h3>% Avance (Meta 9550)</h3><p id="porcentaje" style="color:#2980b9;">0%</p></div>
         </div>
 
-        <div class="grid">
-            <div class="card stat"><h3>Comp 1: > 2 Años</h3><p id="c1">0</p></div>
-            <div class="card stat"><h3>Comp 3: Volumen 24-26</h3><p id="c3">0</p></div>
-            <div class="card stat"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
+        <!-- SECCIÓN: COMPONENTES DE LA MINUTA -->
+        <div class="card">
+            <h2>Desglose de Componentes (Minuta DARH)</h2>
+            <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="stat" style="border-bottom-color: #e74c3c;"><h3>Comp 1: &gt; 2 Años</h3><p id="c1">0</p></div>
+                <div class="stat" style="border-bottom-color: #e67e22;"><h3>Comp 2: SSR</h3><p id="c2">0</p></div>
+                <div class="stat" style="border-bottom-color: #f1c40f;"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
+                <div class="stat" style="border-bottom-color: #2ecc71;"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
+            </div>
         </div>
 
-        <div class="card" style="margin-top: 20px;">
-            <canvas id="graficoEstados" height="80"></canvas>
+        <!-- SECCIÓN: TABLA REGIONAL -->
+        <div class="card">
+            <h2>Programa por Región (Estructura Tabla PDF)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Región</th>
+                        <th>t &gt; 2 años</th>
+                        <th>SSR</th>
+                        <th>Volumen</th>
+                        <th>Obras</th>
+                        <th>Total (1+2+3+4)</th>
+                        <th>Recep. Obras</th>
+                        <th>4°/6° T</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-regiones"></tbody>
+            </table>
         </div>
     </div>
     <script src="app.js"></script>
