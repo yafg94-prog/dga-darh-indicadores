@@ -1,5 +1,5 @@
 {
-    "fecha_actualizacion": "2026-12-10 19:31:41",
+    "fecha_actualizacion": "2026-12-10 19:41:38",
     "total_consultados": 99,
     "resueltos": 0,
     "pendientes": 99,
@@ -7,11 +7,7 @@
         "c1_t2anios": 0,
         "c2_ssr": 0,
         "c3_volumen": 0,
-        "c4_obras": 0,
-        "c5_recepcion": 0,
-        "c6_transitorio": 0,
-        "c7_admisibilidad": 0,
-        "c8_perfeccionamiento": 0
+        "c4_obras": 0
     },
     "por_tipo": {
         "VPC": 86,
