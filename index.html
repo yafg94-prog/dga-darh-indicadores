@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard Reportes DARH - Data Lake</title>
+    <title>Dashboard Data Lake - Sábana S2 (Reportes DARH)</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; margin: 0; padding: 20px; color: #333; }
@@ -10,10 +10,11 @@
         header { background: #003366; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
         
         .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 5px solid #003366; }
-        .card h2 { margin-top: 0; color: #003366; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .card h2 { margin-top: 0; color: #003366; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; display: flex; justify-content: space-between;}
         .card p.desc { font-size: 13px; color: #555; margin-bottom: 15px; font-style: italic; }
         
-        .formula-box { background: #fff3cd; border-left: 5px solid #ffc107; padding: 15px; margin: 15px 0; font-family: monospace; font-size: 14px; }
+        .formula-box { background: #f8f9fa; border-left: 4px solid #6c757d; padding: 10px 15px; margin: 10px 0; font-size: 12px; font-family: monospace; color: #495057;}
+        .formula-box strong { color: #003366; }
         
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
         .stat { text-align: center; background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #003366; }
@@ -23,110 +24,112 @@
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: center; }
         th, td { border: 1px solid #ddd; padding: 8px; }
         th { background-color: #003366; color: white; }
-        tr:nth-child(even) { background-color: #f9f9f9; }
-        .total-row { font-weight: bold; background-color: #e0e0e0 !important; }
         
-        .explicacion { font-size: 12px; color: #555; margin-top: 15px; background: #f8f9fa; padding: 15px; border-radius: 5px; }
-        .explicacion ul { margin: 5px 0; padding-left: 20px; }
-        .tag { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; color: white; margin-left: 10px;}
-        .tag-meta { background: #27ae60; }
+        .tag { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; color: white;}
         .tag-snia { background: #2980b9; }
+        .tag-manual { background: #e67e22; }
+        .tag-nuevo { background: #9b59b6; }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Dashboard de Reportes DARH (Data Lake)</h1>
-            <p>Última actualización: <span id="fecha">Cargando...</span></p>
+            <h1>Dashboard Sábana S2 (Data Lake DARH)</h1>
+            <p>Última actualización: <span id="fecha">Cargando...</span> | Fuentes: F3 (SNIA), F4 (SSD), F5 (DTI)</p>
         </header>
 
-        <!-- ==========================================
-             SECCIÓN 1: MINUTA DARH (META COLECTIVA) 
-             ========================================== -->
+        <!-- R1: CDC Y GESTIÓN -->
         <div class="card" style="border-top-color: #27ae60;">
-            <h2>Meta Colectiva DARH (Programa de Resolución) <span class="tag tag-meta">Minuta DARH</span></h2>
-            <p class="desc">Esta sección resume los indicadores comprometidos para el cumplimiento de las metas colectivas del año 2026.</p>
+            <h2>R1: Reporte gestión DARH adecuado al CDC <span class="tag tag-snia">S2 · F3</span></h2>
+            <p class="desc">Gestión de expedientes a nivel nacional (Stock, ingresos, egresos) y cumplimiento de Meta Colectiva.</p>
             
             <div class="formula-box">
-                <strong>Fórmula Oficial del Indicador:</strong><br>
-                (N° de Expedientes Resueltos en el año t / N° Total de Expedientes del Programa Anual para el año t) * 100
+                <strong>Lógica de Cálculo (Campos JSON):</strong><br>
+                • <strong>Total / Stock:</strong> Conteo total de registros consultados.<br>
+                • <strong>Egresos (Resueltos):</strong> Filtro donde <code>SituacionActual</code> sea "Aprobada", "Denegada", "Desistida", etc.<br>
+                • <strong>Fórmula CDC:</strong> (Resueltos / 9550) * 100.
             </div>
-            
-            <p id="explicacion-calculo" style="font-size: 14px; font-weight: 500;">Cargando cálculo...</p>
 
-            <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-top: 20px;">
+            <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
                 <div class="stat" style="border-left-color: #e74c3c;"><h3>Comp 1: &gt; 2 Años</h3><p id="c1">0</p></div>
                 <div class="stat" style="border-left-color: #e67e22;"><h3>Comp 2: SSR</h3><p id="c2">0</p></div>
                 <div class="stat" style="border-left-color: #f1c40f;"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
-                <div class="stat" style="border-left-color: #2ecc71;"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
+                <div class="stat" style="border-left-color: #2ecc71;"><h3>Comp 4: Obras</h3><p id="c4">0</p></div>
             </div>
 
-            <div class="explicacion">
-                <strong>ℹ️ Definición del cálculo de componentes:</strong>
-                <ul>
-                    <li><strong>Comp 1 (> 2 Años):</strong> Expedientes resueltos de tipo ND, NR, VF, VPC, VT, UA, NE, VUC, ingresados antes de 2024.</li>
-                    <li><strong>Comp 2 (SSR):</strong> Resueltos cuyo solicitante corresponde a Servicios Sanitarios Rurales o empresas sanitarias.</li>
-                    <li><strong>Comp 3 (Volumen):</strong> Resueltos de la misma tipología, pero ingresados desde 2024 en adelante.</li>
-                    <li><strong>Comp 4 (Obras):</strong> Resueltos de tipo VP (Modificación de cauce) y VC (Construcción).</li>
-                </ul>
+            <div class="grid">
+                <div class="stat" style="border-left-color: #e74c3c;"><h3>Total Nacional</h3><p id="r1_total">0</p></div>
+                <div class="stat" style="border-left-color: #27ae60;"><h3>Egresos (Resueltos)</h3><p id="r1_resueltos">0</p></div>
+                <div class="stat" style="border-left-color: #f39c12;"><h3>Stock (Pendientes)</h3><p id="r1_pendientes">0</p></div>
             </div>
 
-            <h3 style="margin-top: 30px; font-size: 16px; color: #003366;">Desglose por Región</h3>
             <table>
                 <thead>
-                    <tr>
-                        <th>Región</th>
-                        <th>t &gt; 2 años</th>
-                        <th>SSR</th>
-                        <th>Volumen</th>
-                        <th>Obras</th>
-                        <th>Total (1+2+3+4)</th>
-                    </tr>
+                    <tr><th>Región</th><th>t &gt; 2 años</th><th>SSR</th><th>Volumen</th><th>Obras</th><th>Total</th></tr>
                 </thead>
                 <tbody id="tbody-regiones"></tbody>
             </table>
         </div>
 
-        <!-- ==========================================
-             SECCIÓN 2: R1 - REPORTE CDC 
-             ========================================== -->
-        <div class="card" style="border-top-color: #e74c3c;">
-            <h2>R1: Reporte Gestión DARH adecuado al CDC <span class="tag tag-snia">SNIA (F3)</span></h2>
-            <p class="desc">Gestión de expedientes a nivel nacional: stock, ingresos, egresos y pendientes.</p>
-            <div class="grid">
-                <div class="stat" style="border-left-color: #e74c3c;"><h3>Total en Base (Consultados)</h3><p id="r1_total">0</p></div>
-                <div class="stat" style="border-left-color: #27ae60;"><h3>Egresos (Resueltos)</h3><p id="r1_resueltos" style="color:#27ae60;">0</p></div>
-                <div class="stat" style="border-left-color: #f39c12;"><h3>Stock Pendiente</h3><p id="r1_pendientes" style="color:#f39c12;">0</p></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <!-- R2: RECONSIDERACIONES -->
+            <div class="card" style="border-top-color: #3498db;">
+                <h2>R2: Reporte de Reconsideración <span class="tag tag-snia">S2 · F3</span></h2>
+                <div class="formula-box">
+                    <strong>Lógica:</strong> Filtro donde <code>tipo</code> o <code>SituacionActual</code> contenga "Reconsideración" o "Rechaza Recurso".
+                </div>
+                <div class="grid">
+                    <div class="stat"><h3>Total</h3><p id="r2_total">0</p></div>
+                    <div class="stat"><h3>Resueltos</h3><p id="r2_resueltos">0</p></div>
+                </div>
             </div>
-            <div class="explicacion">
-                <strong>ℹ️ Indicadores asociados:</strong> Este reporte engloba el indicador de "Stock de expedientes" y "Egresos por periodo".
+
+            <!-- R3 Y R4: INFORMES Y RESOLUCIONES -->
+            <div class="card" style="border-top-color: #e67e22;">
+                <h2>R3 y R4: Informes y Resoluciones <span class="tag tag-manual">S2 · F4</span></h2>
+                <div class="formula-box">
+                    <strong>Lógica:</strong> Conteo de <code>SituacionActual</code> resueltas. R3 agrupa los de tipo ND/NR (informes técnicos).
+                </div>
+                <div class="grid">
+                    <div class="stat"><h3>R3: Informes Técnicos</h3><p id="r3_informes">0</p></div>
+                    <div class="stat"><h3>R4: Resoluciones Dictadas</h3><p id="r4_resoluciones">0</p></div>
+                </div>
             </div>
         </div>
 
-        <!-- ==========================================
-             SECCIÓN 3: R6 - REPORTE DE RESUELTOS 
-             ========================================== -->
-        <div class="card" style="border-top-color: #3498db;">
-            <h2>R6: Reporte de Resueltos por Año y Tipo (Nuevo)</h2>
-            <p class="desc">Muestra la evolución de los expedientes terminados (Aprobados, Denegados, Desistidos) segmentados por tipo de trámite.</p>
-            <div class="grid" style="grid-template-columns: 1fr 1fr; align-items: center;">
+        <!-- R6: RESUELTOS -->
+        <div class="card" style="border-top-color: #9b59b6;">
+            <h2>R6: Reporte de Resueltos por Año y Tipo <span class="tag tag-nuevo">S2 · F3</span></h2>
+            <p class="desc">Salida de expedientes terminados (Aprobados, Denegados, Desistidos).</p>
+            <div class="formula-box">
+                <strong>Lógica:</strong> Agrupación por el campo <code>anio</code> (extraído de <code>ExpFechReceDga</code>) y el campo <code>tipo</code>.
+            </div>
+            <div class="grid" style="grid-template-columns: 1fr 1fr;">
                 <div><canvas id="grafico_r6_anio"></canvas></div>
                 <div><canvas id="grafico_r6_tipo"></canvas></div>
             </div>
         </div>
 
-        <!-- ==========================================
-             SECCIÓN 4: R8 - OBRAS VP Y VC 
-             ========================================== -->
-        <div class="card" style="border-top-color: #9b59b6;">
-            <h2>R8: Reporte de Obras VP y VC (Nuevo)</h2>
-            <p class="desc">Obras con segmentación por tipo (Modificación de cauce y Construcción).</p>
-            <div class="grid" style="grid-template-columns: repeat(2, 1fr);">
-                <div class="stat" style="border-left-color: #9b59b6;"><h3>Modificación de Cauce (VP)</h3><p id="r8_vp">0</p></div>
-                <div class="stat" style="border-left-color: #8e44ad;"><h3>Construcción (VC)</h3><p id="r8_vc">0</p></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+            <!-- R8: OBRAS -->
+            <div class="card" style="border-top-color: #1abc9c;">
+                <h2>R8: Obras VP y VC <span class="tag tag-nuevo">S2</span></h2>
+                <div class="formula-box"><strong>Lógica:</strong> Filtro del campo <code>tipo</code> igual a "VP" o "VC".</div>
+                <div class="grid"><div class="stat"><h3>VP</h3><p id="r8_vp">0</p></div><div class="stat"><h3>VC</h3><p id="r8_vc">0</p></div></div>
             </div>
-            <div class="explicacion">
-                <strong>ℹ️ Indicador asociado:</strong> Permite monitorear la carga de trabajo específica del equipo dedicado a obras hidráulicas.
+
+            <!-- R9: DP -->
+            <div class="card" style="border-top-color: #f1c40f;">
+                <h2>R9: Reporte de DP <span class="tag tag-nuevo">S2</span></h2>
+                <div class="formula-box"><strong>Lógica:</strong> Filtro del campo <code>tipo</code> igual a "DP".</div>
+                <div class="grid"><div class="stat"><h3>Total DP</h3><p id="r9_dp">0</p></div></div>
+            </div>
+
+            <!-- R11: TRASLADOS -->
+            <div class="card" style="border-top-color: #e74c3c;">
+                <h2>R11: Cambio Punto Captación <span class="tag tag-nuevo">S2</span></h2>
+                <div class="formula-box"><strong>Lógica:</strong> Filtro del campo <code>tipo</code> igual a "VT" o "VPC".</div>
+                <div class="grid"><div class="stat"><h3>VT</h3><p id="r11_vt">0</p></div><div class="stat"><h3>VPC</h3><p id="r11_vpc">0</p></div></div>
             </div>
         </div>
 
