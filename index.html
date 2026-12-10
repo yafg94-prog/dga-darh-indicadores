@@ -2,36 +2,51 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard DARH - Meta Colectiva</title>
+    <title>Dashboard Meta Colectiva DARH</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f5; margin: 0; padding: 20px; }
-        .container { max-width: 900px; margin: auto; }
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; }
         header { background: #003366; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        .grid { display: flex; gap: 20px; text-align: center; }
-        .stat { flex: 1; padding: 15px; border-radius: 8px; background: #f8f9fa; border-left: 5px solid #003366; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 14px; }
         .stat p { font-size: 28px; margin: 0; font-weight: bold; color: #003366; }
+        .progress-container { background: #e0e0e0; border-radius: 10px; height: 30px; margin-top: 10px; overflow: hidden; }
+        .progress-bar { background: #27ae60; height: 100%; color: white; text-align: center; line-height: 30px; font-weight: bold; transition: width 0.5s; }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Dashboard Gestión DARH</h1>
-            <p>Meta Colectiva: Resolución de Expedientes</p>
-            <small>Última actualización: <span id="fecha">Cargando...</span></small>
+            <h1>Dashboard Meta Colectiva DARH</h1>
+            <p>Última actualización: <span id="fecha">Cargando...</span></p>
         </header>
 
-        <div class="card grid">
-            <div class="stat"><h3>Total Consultados</h3><p id="total">0</p></div>
-            <div class="stat"><h3>Resueltos</h3><p id="resueltos" style="color: #27ae60;">0</p></div>
-            <div class="stat"><h3>Pendientes</h3><p id="pendientes" style="color: #f39c12;">0</p></div>
+        <div class="card" style="margin-bottom: 20px;">
+            <h2>Progreso Meta Global (9.550 Expedientes)</h2>
+            <div class="progress-container">
+                <div class="progress-bar" id="barra-meta">0%</div>
+            </div>
+            <p style="text-align: right; color: #666; margin-top: 5px;">
+                <span id="resueltos-meta">0</span> resueltos de 9.550
+            </p>
         </div>
 
-        <div class="card">
-            <h2>Estado de los Expedientes</h2>
-            <canvas id="graficoEstados" width="400" height="150"></canvas>
+        <div class="grid">
+            <div class="card stat"><h3>Total en Base</h3><p id="total">0</p></div>
+            <div class="card stat"><h3>Resueltos</h3><p id="resueltos" style="color:#27ae60;">0</p></div>
+            <div class="card stat"><h3>Pendientes</h3><p id="pendientes" style="color:#f39c12;">0</p></div>
+        </div>
+
+        <div class="grid">
+            <div class="card stat"><h3>Comp 1: > 2 Años</h3><p id="c1">0</p></div>
+            <div class="card stat"><h3>Comp 3: Volumen 24-26</h3><p id="c3">0</p></div>
+            <div class="card stat"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <canvas id="graficoEstados" height="80"></canvas>
         </div>
     </div>
     <script src="app.js"></script>
