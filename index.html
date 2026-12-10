@@ -18,6 +18,8 @@
         th { background-color: #003366; color: white; }
         tr:nth-child(even) { background-color: #f9f9f9; }
         .total-row { font-weight: bold; background-color: #e0e0e0 !important; }
+        .explicacion { font-size: 12px; color: #555; margin-top: 15px; background: #f8f9fa; padding: 15px; border-radius: 5px; }
+        .explicacion ul { margin: 5px 0; padding-left: 20px; }
     </style>
 </head>
 <body>
@@ -27,7 +29,6 @@
             <p>Última actualización: <span id="fecha">Cargando...</span></p>
         </header>
 
-        <!-- SECCIÓN: FÓRMULA Y CÁLCULO -->
         <div class="card">
             <h2>Indicador Principal: Resolución de Expedientes</h2>
             <div class="formula-box">
@@ -45,7 +46,6 @@
             <div class="stat"><h3>% Avance (Meta 9550)</h3><p id="porcentaje" style="color:#2980b9;">0%</p></div>
         </div>
 
-        <!-- SECCIÓN: COMPONENTES DE LA MINUTA -->
         <div class="card">
             <h2>Desglose de Componentes (Minuta DARH)</h2>
             <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
@@ -54,9 +54,19 @@
                 <div class="stat" style="border-bottom-color: #f1c40f;"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
                 <div class="stat" style="border-bottom-color: #2ecc71;"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
             </div>
+            
+            <!-- NUEVA SECCIÓN DE EXPLICACIÓN -->
+            <div class="explicacion">
+                <strong>ℹ️ ¿Cómo se calcula cada columna?</strong>
+                <ul>
+                    <li><strong>Comp 1 (> 2 Años):</strong> Expedientes Resueltos de tipo ND, NR, VF, VPC, VT, UA, NE, VUC que ingresaron antes del año 2024.</li>
+                    <li><strong>Comp 2 (SSR):</strong> Expedientes resueltos donde el solicitante contiene palabras como "sanitaria", "rural", "SSR", "Aguas Andinas", etc.</li>
+                    <li><strong>Comp 3 (Volumen):</strong> Expedientes resueltos de los mismos tipos que Comp 1, pero que ingresaron desde el año 2024 en adelante.</li>
+                    <li><strong>Comp 4 (Obras):</strong> Expedientes resueltos de tipo VP (Modificación de cauce) y VC (Construcción).</li>
+                </ul>
+            </div>
         </div>
 
-        <!-- SECCIÓN: TABLA REGIONAL -->
         <div class="card">
             <h2>Programa por Región (Estructura Tabla PDF)</h2>
             <table>
