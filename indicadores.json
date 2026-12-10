@@ -1,12 +1,12 @@
 {
-    "fecha_actualizacion": "2026-12-10 19:41:38",
+    "fecha_actualizacion": "2026-12-10 20:06:05",
     "total_consultados": 99,
-    "resueltos": 0,
-    "pendientes": 99,
+    "resueltos": 70,
+    "pendientes": 29,
     "componentes": {
-        "c1_t2anios": 0,
+        "c1_t2anios": 33,
         "c2_ssr": 0,
-        "c3_volumen": 0,
+        "c3_volumen": 35,
         "c4_obras": 0
     },
     "por_tipo": {
@@ -16,11 +16,11 @@
     },
     "por_region": {
         "13": {
-            "t>2": 0,
+            "t>2": 33,
             "SSR": 0,
-            "Volumen": 0,
+            "Volumen": 35,
             "Obras": 0,
-            "Total": 0,
+            "Total": 68,
             "Recep": 0,
             "4/6T": 0,
             "Admis": 0,
