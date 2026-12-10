@@ -13,74 +13,88 @@ def consultar_api(codigo):
         if response.status_code == 200:
             data = response.json()
             if not data or 'detalle' not in data or not data['detalle']:
-                return {"codigo": codigo, "estado": "No Encontrado", "fecha_ingreso": "", "tipo": codigo.split('-')[0]}
+                return {"estado": "No Encontrado", "anio": 0}
             
             detalle = data['detalle']
-            estado = detalle.get('EstadoActual', 'Desconocido')
-            fecha_ingreso = detalle.get('FechaIngresoDGA', '') 
-            tipo = codigo.split('-')[0]
             
-            return {
-                "codigo": codigo,
-                "estado": estado,
-                "fecha_ingreso": fecha_ingreso,
-                "tipo": tipo
-            }
+            # Buscador inteligente de Estado (prueba varios nombres posibles)
+            estado = detalle.get('EstadoActual') or detalle.get('Estado') or detalle.get('estado_tramitacion') or detalle.get('Estado_tramitacion') or 'Desconocido'
+            
+            # Buscador inteligente de Fecha
+            fecha = detalle.get('FechaIngresoDGA') or detalle.get('Fecha_Ingreso') or detalle.get('FechaIngreso') or ''
+            
+            anio = 0
+            if fecha:
+                try:
+                    # Extrae el año de la fecha (ej: 2022-08-20T00:00:00)
+                    anio = int(str(fecha)[:4])
+                except:
+                    pass
+
+            return {"estado": str(estado).strip(), "anio": anio}
         else:
-            return {"codigo": codigo, "estado": "Error HTTP", "fecha_ingreso": "", "tipo": "Error"}
+            return {"estado": "Error HTTP", "anio": 0}
             
     except Exception as e:
-        print(f"Error con {codigo}: {e}")
-        return {"codigo": codigo, "estado": "Error Conexion", "fecha_ingreso": "", "tipo": "Error"}
+        return {"estado": "Error Conexion", "anio": 0}
 
 def generar_indicadores():
-    print("Iniciando extracción desde la API del MOP...")
-    
+    print("Iniciando extracción masiva...")
     try:
-        # Aquí busca el archivo con el nombre corregido
         df = pd.read_excel('datos_darh.xlsx')
-        # Aquí busca la columna exacta que tiene tu Excel
         lista_codigos = df['CodigoCompleto'].dropna().astype(str).str.strip().tolist()
     except Exception as e:
-        print(f"ERROR FATAL leyendo el Excel: {e}")
+        print(f"Error leyendo Excel: {e}")
         return
 
-    resultados = []
-    print(f"Se encontraron {len(lista_codigos)} expedientes para consultar.")
-    
-    for i, cod in enumerate(lista_codigos):
-        if i % 50 == 0:
-            print(f"Procesando {i+1} de {len(lista_codigos)}...")
-        
-        res = consultar_api(cod)
-        resultados.append(res)
-        time.sleep(0.3) # Pausa para no saturar la API
-        
-    # Calcular estadísticas
-    total = len(resultados)
-    resueltos = sum(1 for r in resultados if r['estado'] in ["Aprobada", "Denegada", "Desistida", "Rechaza Recurso", "Terminado", "Aprobado"])
-    pendientes = total - resueltos
-    
-    conteo_tipos = {}
-    for r in resultados:
-        t = r['tipo']
-        conteo_tipos[t] = conteo_tipos.get(t, 0) + 1
-
-    resumen = {
-        "fecha_actualizacion": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "totales": {
-            "expedientes_consultados": total,
-            "resueltos": resueltos,
-            "pendientes": pendientes
-        },
-        "por_tipo": conteo_tipos,
-        "detalle": resultados
+    # Diccionario de indicadores según Minuta DARH
+    stats = {
+        "total_consultados": 0,
+        "resueltos": 0,
+        "pendientes": 0,
+        "comp_1_mas_2_anios": 0, # ND, NR, VF, VPC, VT, UA, NE, VUC > 2 años
+        "comp_3_volumen_2024_2026": 0, # Ingresados 2024-2026
+        "comp_4_obras_VP_VC": 0, # VP y VC
+        "por_tipo": {}
     }
     
-    with open('indicadores.json', 'w', encoding='utf-8') as f:
-        json.dump(resumen, f, ensure_ascii=False, indent=4)
+    estados_resueltos = ["Aprobada", "Aprobado", "Denegada", "Denegado", "Desistida", "Desistido", "Rechaza Recurso", "Terminado", "Totalmente Tramitado"]
+
+    for i, cod in enumerate(lista_codigos):
+        if i % 100 == 0: print(f"Procesando {i} de {len(lista_codigos)}...")
+        
+        res = consultar_api(cod)
+        stats["total_consultados"] += 1
+        
+        tipo = cod.split('-')[0]
+        stats["por_tipo"][tipo] = stats["por_tipo"].get(tipo, 0) + 1
+        
+        es_resuelto = any(e in res["estado"] for e in estados_resueltos)
+        
+        if es_resuelto:
+            stats["resueltos"] += 1
+            
+            # Clasificación Minuta DARH
+            if tipo in ["ND", "NR", "VF", "VPC", "VT", "UA", "NE", "VUC"]:
+                if res["anio"] < 2024 and res["anio"] > 2000:
+                    stats["comp_1_mas_2_anios"] += 1
+                elif res["anio"] >= 2024:
+                    stats["comp_3_volumen_2024_2026"] += 1
+            
+            if tipo in ["VP", "VC"]:
+                stats["comp_4_obras_VP_VC"] += 1
+        else:
+            stats["pendientes"] += 1
+            
+        time.sleep(0.2) # Pausa para no saturar el MOP
+        
+    stats["fecha_actualizacion"] = time.strftime("%Y-%m-%d %H:%M:%S")
     
-    print("¡Proceso terminado y guardado en indicadores.json!")
+    # Guardamos SOLO los totales. Sin el detalle gigante. (Pesa menos de 1KB)
+    with open('indicadores.json', 'w', encoding='utf-8') as f:
+        json.dump(stats, f, ensure_ascii=False, indent=4)
+    
+    print("¡Proceso terminado!")
 
 if __name__ == "__main__":
     generar_indicadores()
