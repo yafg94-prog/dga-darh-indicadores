@@ -2,7 +2,7 @@ name: Actualizar Indicadores DARH
 
 on:
   schedule:
-    - cron: '0 12 * * *' # Todos los días a las 12:00 UTC (8 AM Chile)
+    - cron: '0 12 * * *' # Todos los días a las 12:00 UTC
   workflow_dispatch: # Permite ejecutarlo manualmente
 
 jobs:
