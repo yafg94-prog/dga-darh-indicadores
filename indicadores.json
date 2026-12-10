@@ -1,0 +1,25 @@
+{
+    "fecha_actualizacion": "2026-12-10 15:32:26",
+    "totales": {
+        "expedientes_consultados": 3,
+        "resueltos": 2,
+        "pendientes": 1
+    },
+    "detalle": [
+        {
+            "codigo": "ND-0203-183",
+            "estado": "Totalmente Tramitado",
+            "tipo": "ND"
+        },
+        {
+            "codigo": "ND-0203-184",
+            "estado": "En Tramitación",
+            "tipo": "ND"
+        },
+        {
+            "codigo": "NR-0101-001",
+            "estado": "Totalmente Tramitado",
+            "tipo": "NR"
+        }
+    ]
+}
