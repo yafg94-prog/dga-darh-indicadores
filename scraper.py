@@ -8,37 +8,23 @@ URL_API = "https://consulta-expedientes.mop.gob.cl/api/v1/results/get_detalle_so
 
 def consultar_api(codigo):
     try:
-        # Hacemos la consulta directa a la API (Mucho más rápido que la web)
         response = requests.get(URL_API, params={"cod_expediente_solicitud": codigo}, timeout=15)
         
         if response.status_code == 200:
             data = response.json()
-            # Validar que el JSON traiga datos (según tu informe, viene en 'detalle')
             if not data or 'detalle' not in data or not data['detalle']:
                 return {"codigo": codigo, "estado": "No Encontrado", "fecha_ingreso": "", "tipo": codigo.split('-')[0]}
             
             detalle = data['detalle']
-            
-            # Extraer datos clave según la Minuta DARH
             estado = detalle.get('EstadoActual', 'Desconocido')
             fecha_ingreso = detalle.get('FechaIngresoDGA', '') 
-            tipo = codigo.split('-')[0] # Ej: ND, VPC, etc.
+            tipo = codigo.split('-')[0]
             
-            # Calcular años de residencia (para el indicador de >2 años)
-            anios_residencia = 0
-            if fecha_ingreso:
-                try:
-                    fecha_dt = datetime.strptime(fecha_ingreso.split('T')[0], '%Y-%m-%d')
-                    anios_residencia = (datetime.now() - fecha_dt).days // 365
-                except:
-                    pass
-
             return {
                 "codigo": codigo,
                 "estado": estado,
                 "fecha_ingreso": fecha_ingreso,
-                "tipo": tipo,
-                "anios_residencia": anios_residencia
+                "tipo": tipo
             }
         else:
             return {"codigo": codigo, "estado": "Error HTTP", "fecha_ingreso": "", "tipo": "Error"}
@@ -51,28 +37,30 @@ def generar_indicadores():
     print("Iniciando extracción desde la API del MOP...")
     
     try:
+        # Aquí busca el archivo con el nombre corregido
         df = pd.read_excel('datos_darh.xlsx')
-        # Aseguramos leer la columna exacta
+        # Aquí busca la columna exacta que tiene tu Excel
         lista_codigos = df['CodigoCompleto'].dropna().astype(str).str.strip().tolist()
     except Exception as e:
-        print(f"Error leyendo el Excel: {e}")
+        print(f"ERROR FATAL leyendo el Excel: {e}")
         return
 
     resultados = []
+    print(f"Se encontraron {len(lista_codigos)} expedientes para consultar.")
     
-    for cod in lista_codigos:
-        print(f"Consultando API: {cod}")
+    for i, cod in enumerate(lista_codigos):
+        if i % 50 == 0:
+            print(f"Procesando {i+1} de {len(lista_codigos)}...")
+        
         res = consultar_api(cod)
         resultados.append(res)
-        time.sleep(0.5) # Pausa corta, la API es más rápida y tolerante
+        time.sleep(0.3) # Pausa para no saturar la API
         
-    # Calcular estadísticas para la Meta DARH
+    # Calcular estadísticas
     total = len(resultados)
-    # Consideramos resueltos si el estado indica que terminó su tramitación
-    resueltos = sum(1 for r in resultados if r['estado'] in ["Aprobada", "Denegada", "Desistida", "Rechaza Recurso", "Terminado"])
+    resueltos = sum(1 for r in resultados if r['estado'] in ["Aprobada", "Denegada", "Desistida", "Rechaza Recurso", "Terminado", "Aprobado"])
     pendientes = total - resueltos
     
-    # Contar por tipo (ND, VPC, etc.)
     conteo_tipos = {}
     for r in resultados:
         t = r['tipo']
@@ -92,7 +80,7 @@ def generar_indicadores():
     with open('indicadores.json', 'w', encoding='utf-8') as f:
         json.dump(resumen, f, ensure_ascii=False, indent=4)
     
-    print("¡Datos de la API guardados en indicadores.json!")
+    print("¡Proceso terminado y guardado en indicadores.json!")
 
 if __name__ == "__main__":
     generar_indicadores()
