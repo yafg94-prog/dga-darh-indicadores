@@ -3,45 +3,42 @@ async function cargarDatos() {
         const response = await fetch('indicadores.json');
         const data = await response.json();
 
-        // Actualizar textos
-        document.getElementById('fecha').textContent = data.fecha_actualizacion;
-        document.getElementById('total').textContent = data.totales.expedientes_consultados;
-        document.getElementById('resueltos').textContent = data.totales.resueltos;
-        document.getElementById('pendientes').textContent = data.totales.pendientes;
+        // Actualizar datos
+        document.getElementById('fecha').textContent = data.fecha_actualizacion || "Sin fecha";
+        document.getElementById('total').textContent = data.total_consultados || 0;
+        document.getElementById('resueltos').textContent = data.resueltos || 0;
+        document.getElementById('pendientes').textContent = data.pendientes || 0;
+        
+        // Indicadores Minuta
+        document.getElementById('c1').textContent = data.comp_1_mas_2_anios || 0;
+        document.getElementById('c3').textContent = data.comp_3_volumen_2024_2026 || 0;
+        document.getElementById('c4').textContent = data.comp_4_obras_VP_VC || 0;
 
-        // Gráfico 1: Dona (Resueltos vs Pendientes)
-        const ctxDona = document.getElementById('graficoEstados').getContext('2d');
-        new Chart(ctxDona, {
+        // Barra de progreso (Meta: 9550)
+        let meta = 9550;
+        let resueltos = data.resueltos || 0;
+        let porcentaje = Math.min((resueltos / meta) * 100, 100).toFixed(1);
+        
+        let barra = document.getElementById('barra-meta');
+        barra.style.width = porcentaje + '%';
+        barra.textContent = porcentaje + '%';
+        document.getElementById('resueltos-meta').textContent = resueltos;
+
+        // Gráfico
+        const ctx = document.getElementById('graficoEstados').getContext('2d');
+        new Chart(ctx, {
             type: 'doughnut',
             data: {
                 labels: ['Resueltos', 'Pendientes'],
                 datasets: [{
-                    data: [data.totales.resueltos, data.totales.pendientes],
-                    backgroundColor: ['#27ae60', '#f39c12'],
-                    borderWidth: 0
+                    data: [resueltos, data.pendientes || 0],
+                    backgroundColor: ['#27ae60', '#f39c12']
                 }]
-            },
-            options: { plugins: { legend: { position: 'bottom' } } }
+            }
         });
-
-        // Gráfico 2: Barras (Por tipo de expediente)
-        const ctxBarras = document.getElementById('graficoTipos').getContext('2d');
-        new Chart(ctxBarras, {
-            type: 'bar',
-            data: {
-                labels: Object.keys(data.por_tipo),
-                datasets: [{
-                    label: 'Cantidad por Tipo',
-                    data: Object.values(data.por_tipo),
-                    backgroundColor: '#2980b9'
-                }]
-            },
-            options: { plugins: { legend: { display: false } } }
-        });
-
     } catch (error) {
-        console.error("Error:", error);
-        document.getElementById('fecha').textContent = "Error. Falta generar el JSON.";
+        console.error("Error cargando datos:", error);
+        document.getElementById('fecha').textContent = "Esperando ejecución del robot...";
     }
 }
 cargarDatos();
