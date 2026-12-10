@@ -3,15 +3,15 @@ async function cargarDatos() {
         const response = await fetch('indicadores.json');
         const data = await response.json();
 
-        // Actualizar los números en pantalla
+        // Actualizar textos
         document.getElementById('fecha').textContent = data.fecha_actualizacion;
         document.getElementById('total').textContent = data.totales.expedientes_consultados;
         document.getElementById('resueltos').textContent = data.totales.resueltos;
         document.getElementById('pendientes').textContent = data.totales.pendientes;
 
-        // Crear el gráfico circular
-        const ctx = document.getElementById('graficoEstados').getContext('2d');
-        new Chart(ctx, {
+        // Gráfico 1: Dona (Resueltos vs Pendientes)
+        const ctxDona = document.getElementById('graficoEstados').getContext('2d');
+        new Chart(ctxDona, {
             type: 'doughnut',
             data: {
                 labels: ['Resueltos', 'Pendientes'],
@@ -21,16 +21,27 @@ async function cargarDatos() {
                     borderWidth: 0
                 }]
             },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { position: 'bottom' }
-                }
-            }
+            options: { plugins: { legend: { position: 'bottom' } } }
         });
+
+        // Gráfico 2: Barras (Por tipo de expediente)
+        const ctxBarras = document.getElementById('graficoTipos').getContext('2d');
+        new Chart(ctxBarras, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(data.por_tipo),
+                datasets: [{
+                    label: 'Cantidad por Tipo',
+                    data: Object.values(data.por_tipo),
+                    backgroundColor: '#2980b9'
+                }]
+            },
+            options: { plugins: { legend: { display: false } } }
+        });
+
     } catch (error) {
-        console.error("Error cargando datos:", error);
-        document.getElementById('fecha').textContent = "Error. Ejecuta el workflow primero.";
+        console.error("Error:", error);
+        document.getElementById('fecha').textContent = "Error. Falta generar el JSON.";
     }
 }
 cargarDatos();
