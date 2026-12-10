@@ -1,48 +1,30 @@
 {
-    "fecha_actualizacion": "2026-12-10 21:41:19",
-    "total_consultados": 99,
-    "resueltos": 70,
-    "pendientes": 29,
-    "minuta_darh": {
+    "fecha_actualizacion": "2026-12-10 22:44:19",
+    "r1_cdc": {
+        "total": 99,
+        "resueltos": 70,
+        "pendientes": 29,
         "c1_t2anios": 33,
         "c2_ssr": 0,
         "c3_volumen": 35,
-        "c4_obras": 0
-    },
-    "r1_cdc": {
-        "ingresos_por_anio": {
-            "2026": 18,
-            "2024": 12,
-            "2025": 33,
-            "2011": 1,
-            "2013": 6,
-            "2014": 5,
-            "2018": 2,
-            "2016": 1,
-            "2017": 1,
-            "2019": 2,
-            "2020": 2,
-            "2021": 2,
-            "2022": 10,
-            "2023": 2
-        },
-        "egresos_por_anio": {
-            "2026": 1,
-            "2024": 11,
-            "2025": 23,
-            "2011": 1,
-            "2013": 6,
-            "2014": 5,
-            "2018": 2,
-            "2016": 1,
-            "2017": 1,
-            "2019": 2,
-            "2020": 2,
-            "2021": 1,
-            "2022": 10,
-            "2023": 2
+        "c4_obras": 0,
+        "por_region": {
+            "13": {
+                "t>2": 33,
+                "SSR": 0,
+                "Volumen": 35,
+                "Obras": 0,
+                "Total": 68
+            }
         }
     },
+    "r2_reconsideraciones": {
+        "total": 0,
+        "resueltos": 0,
+        "pendientes": 0
+    },
+    "r3_informes": 8,
+    "r4_resoluciones": 70,
     "r6_resueltos": {
         "por_anio": {
             "2026": 1,
@@ -71,13 +53,9 @@
         "VP": 0,
         "VC": 0
     },
-    "por_region": {
-        "13": {
-            "t>2": 33,
-            "SSR": 0,
-            "Volumen": 35,
-            "Obras": 0,
-            "Total": 68
-        }
+    "r9_dp": 0,
+    "r11_traslados": {
+        "VT": 0,
+        "VPC": 86
     }
 }
