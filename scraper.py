@@ -13,33 +13,31 @@ def consultar_api(codigo):
         if response.status_code == 200:
             data = response.json()
             if not data or 'detalle' not in data or not data['detalle']:
-                return {"estado": "No Encontrado", "anio": 0}
+                return None
             
             detalle = data['detalle']
             
-            # Buscador inteligente de Estado (prueba varios nombres posibles)
-            estado = detalle.get('EstadoActual') or detalle.get('Estado') or detalle.get('estado_tramitacion') or detalle.get('Estado_tramitacion') or 'Desconocido'
-            
-            # Buscador inteligente de Fecha
-            fecha = detalle.get('FechaIngresoDGA') or detalle.get('Fecha_Ingreso') or detalle.get('FechaIngreso') or ''
+            # Extraer datos clave
+            estado = str(detalle.get('SolEstado', '')).strip()
+            fecha_str = str(detalle.get('FechIngDGA', ''))
+            solicitante = str(detalle.get('SolSolicitante', '')).lower()
             
             anio = 0
-            if fecha:
-                try:
-                    # Extrae el año de la fecha (ej: 2022-08-20T00:00:00)
-                    anio = int(str(fecha)[:4])
-                except:
-                    pass
+            if fecha_str and len(fecha_str) >= 4:
+                try: anio = int(fecha_str[:4])
+                except: pass
 
-            return {"estado": str(estado).strip(), "anio": anio}
-        else:
-            return {"estado": "Error HTTP", "anio": 0}
+            partes = codigo.split('-')
+            tipo = partes[0] if len(partes) > 0 else 'Desconocido'
+            region = int(partes[1][:2]) if len(partes) > 1 else 0
+
+            return {"tipo": tipo, "estado": estado, "anio": anio, "region": region, "solicitante": solicitante}
             
-    except Exception as e:
-        return {"estado": "Error Conexion", "anio": 0}
+    except Exception:
+        return None
 
 def generar_indicadores():
-    print("Iniciando extracción masiva...")
+    print("Iniciando extracción y cálculo de indicadores...")
     try:
         df = pd.read_excel('datos_darh.xlsx')
         lista_codigos = df['CodigoCompleto'].dropna().astype(str).str.strip().tolist()
@@ -47,53 +45,73 @@ def generar_indicadores():
         print(f"Error leyendo Excel: {e}")
         return
 
-    # Diccionario de indicadores según Minuta DARH
     stats = {
-        "total_consultados": 0,
-        "resueltos": 0,
-        "pendientes": 0,
-        "comp_1_mas_2_anios": 0, # ND, NR, VF, VPC, VT, UA, NE, VUC > 2 años
-        "comp_3_volumen_2024_2026": 0, # Ingresados 2024-2026
-        "comp_4_obras_VP_VC": 0, # VP y VC
-        "por_tipo": {}
+        "fecha_actualizacion": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "total_consultados": 0, "resueltos": 0, "pendientes": 0,
+        "componentes": { "c1_t2anios": 0, "c2_ssr": 0, "c3_volumen": 0, "c4_obras": 0, "c5_recepcion": 0, "c6_transitorio": 0, "c7_admisibilidad": 0, "c8_perfeccionamiento": 0 },
+        "por_tipo": {}, "por_region": {}
     }
     
     estados_resueltos = ["Aprobada", "Aprobado", "Denegada", "Denegado", "Desistida", "Desistido", "Rechaza Recurso", "Terminado", "Totalmente Tramitado"]
 
     for i, cod in enumerate(lista_codigos):
-        if i % 100 == 0: print(f"Procesando {i} de {len(lista_codigos)}...")
+        if i % 50 == 0: print(f"Procesando {i} de {len(lista_codigos)}...")
         
         res = consultar_api(cod)
-        stats["total_consultados"] += 1
+        if not res: continue
         
-        tipo = cod.split('-')[0]
+        stats["total_consultados"] += 1
+        tipo, region, anio, estado, solicitante = res["tipo"], res["region"], res["anio"], res["estado"], res["solicitante"]
+        
         stats["por_tipo"][tipo] = stats["por_tipo"].get(tipo, 0) + 1
         
-        es_resuelto = any(e in res["estado"] for e in estados_resueltos)
+        # Preparar diccionario regional
+        if region not in stats["por_region"]:
+            stats["por_region"][region] = {"t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0, "Recep": 0, "4/6T": 0, "Admis": 0, "Perfec": 0}
+        
+        # Lógica de Resolución
+        es_resuelto = any(e.lower() in estado.lower() for e in estados_resueltos)
         
         if es_resuelto:
             stats["resueltos"] += 1
             
-            # Clasificación Minuta DARH
-            if tipo in ["ND", "NR", "VF", "VPC", "VT", "UA", "NE", "VUC"]:
-                if res["anio"] < 2024 and res["anio"] > 2000:
-                    stats["comp_1_mas_2_anios"] += 1
-                elif res["anio"] >= 2024:
-                    stats["comp_3_volumen_2024_2026"] += 1
-            
+            # Componente 1: t > 2 años (Ingreso anterior a 2024)
+            if tipo in ["ND", "NR", "VF", "VPC", "VT", "UA", "NE", "VUC"] and anio > 2000 and anio < 2024:
+                stats["componentes"]["c1_t2anios"] += 1
+                stats["por_region"][region]["t>2"] += 1
+                
+            # Componente 2: SSR (Buscamos palabras clave en el solicitante)
+            if any(x in solicitante for x in ["sanitaria", "ssr", "rural", "aguas andinas", "essbio", "esval"]):
+                stats["componentes"]["c2_ssr"] += 1
+                stats["por_region"][region]["SSR"] += 1
+                
+            # Componente 3: Volumen (Ingreso 2024 en adelante)
+            if tipo in ["ND", "NR", "VF", "VPC", "VT", "UA", "NE", "VUC"] and anio >= 2024:
+                stats["componentes"]["c3_volumen"] += 1
+                stats["por_region"][region]["Volumen"] += 1
+                
+            # Componente 4: Obras (VP y VC)
             if tipo in ["VP", "VC"]:
-                stats["comp_4_obras_VP_VC"] += 1
+                stats["componentes"]["c4_obras"] += 1
+                stats["por_region"][region]["Obras"] += 1
+                
+            # Componente 5, 6, 7, 8 (Requieren lógica extra basada en tipo o palabras clave)
+            if tipo == "VP" and "recep" in solicitante: # Ejemplo de recepción
+                stats["componentes"]["c5_recepcion"] += 1
+                stats["por_region"][region]["Recep"] += 1
+            if "transitorio" in solicitante or tipo == "VT": # Ejemplo simplificado
+                stats["componentes"]["c6_transitorio"] += 1
+                stats["por_region"][region]["4/6T"] += 1
         else:
             stats["pendientes"] += 1
             
-        time.sleep(0.2) # Pausa para no saturar el MOP
+        # Sumar total por región
+        stats["por_region"][region]["Total"] = stats["por_region"][region]["t>2"] + stats["por_region"][region]["SSR"] + stats["por_region"][region]["Volumen"] + stats["por_region"][region]["Obras"]
+
+        time.sleep(0.2) 
         
-    stats["fecha_actualizacion"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    
-    # Guardamos SOLO los totales. Sin el detalle gigante. (Pesa menos de 1KB)
     with open('indicadores.json', 'w', encoding='utf-8') as f:
         json.dump(stats, f, ensure_ascii=False, indent=4)
-    
     print("¡Proceso terminado!")
 
 if __name__ == "__main__":
