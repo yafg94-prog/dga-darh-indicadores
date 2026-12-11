@@ -1,21 +1,21 @@
 {
-    "fecha_actualizacion": "2026-12-11 12:38:55",
+    "fecha_actualizacion": "2026-12-11 14:12:22",
     "r1_cdc": {
         "meta_anual": 9550,
-        "resueltos_2026": 20,
+        "resueltos_2026": 0,
         "total_consultados": 99,
-        "pendientes": 29,
-        "c1_t2anios": 35,
+        "pendientes": 99,
+        "c1_t2anios": 0,
         "c2_ssr": 0,
-        "c3_volumen": 35,
+        "c3_volumen": 0,
         "c4_obras": 0,
         "por_region": {
             "13": {
-                "t>2": 35,
+                "t>2": 0,
                 "SSR": 0,
-                "Volumen": 35,
+                "Volumen": 0,
                 "Obras": 0,
-                "Total": 70
+                "Total": 0
             }
         }
     },
@@ -24,31 +24,11 @@
         "resueltos": 0,
         "pendientes": 0
     },
-    "r3_informes": 8,
-    "r4_resoluciones": 70,
+    "r3_informes": 0,
+    "r4_resoluciones": 0,
     "r6_resueltos": {
-        "por_anio": {
-            "2026": 20,
-            "1991": 1,
-            "1993": 1,
-            "2024": 6,
-            "2025": 10,
-            "2012": 1,
-            "2013": 5,
-            "2015": 3,
-            "2014": 3,
-            "2019": 3,
-            "2016": 1,
-            "2017": 1,
-            "2020": 2,
-            "2021": 2,
-            "2022": 9,
-            "2023": 2
-        },
-        "por_tipo": {
-            "ND": 8,
-            "VPC": 62
-        }
+        "por_anio": {},
+        "por_tipo": {}
     },
     "r8_obras": {
         "VP": 0,
@@ -57,6 +37,6 @@
     "r9_dp": 0,
     "r11_traslados": {
         "VT": 0,
-        "VPC": 62
+        "VPC": 0
     }
 }
