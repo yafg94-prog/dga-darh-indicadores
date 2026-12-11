@@ -13,7 +13,7 @@
         .card h2 { margin-top: 0; color: #003366; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; display: flex; justify-content: space-between;}
         .card p.desc { font-size: 13px; color: #555; margin-bottom: 15px; font-style: italic; }
         
-        .formula-box { background: #f8f9fa; border-left: 4px solid #6c757d; padding: 10px 15px; margin: 10px 0; font-size: 12px; font-family: monospace; color: #495057;}
+        .formula-box { background: #f8f9fa; border-left: 4px solid #6c757d; padding: 10px 15px; margin: 10px 0; font-size: 13px; font-family: monospace; color: #495057; line-height: 1.5;}
         .formula-box strong { color: #003366; }
         
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
@@ -27,9 +27,12 @@
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: center; }
         th, td { border: 1px solid #ddd; padding: 8px; }
         th { background-color: #003366; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
         
-        .desglose { font-size: 12px; color: #666; margin-top: 10px; background: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
+        .desglose { font-size: 12px; color: #555; margin-top: 10px; background: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
         .desglose strong { color: #003366; }
+        
+        .title-sec { margin-top: 25px; font-size: 15px; color: #003366; font-weight: bold; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-bottom: 10px;}
     </style>
 </head>
 <body>
@@ -39,7 +42,9 @@
             <p>Última actualización: <span id="fecha">Cargando...</span> | Fuentes: F3 (SNIA), F4 (SSD), F7 (Excel)</p>
         </header>
 
-        <!-- R1: CDC Y GESTIÓN -->
+        <!-- ==========================================
+             SECCIÓN R1: CDC Y GESTIÓN (META 2026)
+             ========================================== -->
         <div class="card" style="border-top-color: #27ae60;">
             <h2>R1: Reporte gestión DARH (CDC) - Meta 2026</h2>
             <p class="desc">Gestión de expedientes resueltos en el año 2026 para el Convenio de Desempeño Colectivo.</p>
@@ -47,27 +52,28 @@
             <div class="formula-box">
                 <strong>Fórmula Oficial del Indicador:</strong><br>
                 (N° de Expedientes resueltos en el año 2026 / 9.550 Total del Programa) * 100<br><br>
-                <strong>Lógica de Cálculo:</strong><br>
-                • <strong>Resueltos 2026:</strong> Filtro donde el Estado no es "Pendiente" Y la fecha de resolución es del año 2026.<br>
-                • <strong>Denominador (Meta):</strong> 9.550 (Fijo por Minuta DARH).
+                <strong>Lógica de Cálculo (Minuta DARH):</strong><br>
+                • <strong>Numerador:</strong> Solo suma expedientes que cambiaron a estado "Aprobada", "Denegada", etc., y cuya fecha de resolución sea del año <strong>2026</strong>.<br>
+                • <strong>Denominador:</strong> La meta fija de 9.550.<br>
+                • <strong>Tabla Regional:</strong> Muestra el universo total (Resueltos 2026 + Stock Pendiente) clasificado por componentes.
             </div>
 
             <div class="progress-container">
                 <div class="progress-bar" id="barra-meta">0%</div>
             </div>
             <p style="text-align: right; color: #666; margin-top: 5px;">
-                <span id="resueltos-meta">0</span> resueltos de 9.550
+                <span id="resueltos-meta">0</span> resueltos en 2026 de 9.550
             </p>
 
-            <h3 style="margin-top: 30px; font-size: 16px; color: #003366;">Desglose de Componentes</h3>
-            <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-top: 10px;">
+            <div class="title-sec">Desglose de Componentes (Resueltos en 2026)</div>
+            <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
                 <div class="stat" style="border-left-color: #e74c3c;"><h3>Comp 1: &gt; 2 Años</h3><p id="c1">0</p></div>
                 <div class="stat" style="border-left-color: #e67e22;"><h3>Comp 2: SSR</h3><p id="c2">0</p></div>
                 <div class="stat" style="border-left-color: #f1c40f;"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
-                <div class="stat" style="border-left-color: #2ecc71;"><h3>Comp 4: Obras</h3><p id="c4">0</p></div>
+                <div class="stat" style="border-left-color: #2ecc71;"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
             </div>
 
-            <h3 style="margin-top: 20px; font-size: 16px; color: #003366;">Programa por Región (Estructura Excel)</h3>
+            <div class="title-sec">Programa por Región (Resueltos 2026 + Stock Pendiente)</div>
             <table>
                 <thead>
                     <tr>
@@ -83,21 +89,23 @@
             </table>
         </div>
 
-        <!-- R2, R3, R4 -->
+        <!-- ==========================================
+             SECCIÓN R2, R3, R4
+             ========================================== -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
             <div class="card" style="border-top-color: #3498db;">
                 <h2>R2: Reporte de Reconsideración</h2>
-                <div class="formula-box"><strong>Lógica:</strong> Filtro donde el tipo o estado contenga "Reconsideración".</div>
+                <div class="formula-box"><strong>Lógica:</strong> Filtro donde el tipo o estado contenga "Reconsideración" o "Rechaza Recurso".</div>
                 <div class="grid">
-                    <div class="stat"><h3>Total</h3><p id="r2_total">0</p></div>
-                    <div class="stat"><h3>Resueltos</h3><p id="r2_resueltos">0</p></div>
+                    <div class="stat"><h3>Total Expedientes</h3><p id="r2_total">0</p></div>
+                    <div class="stat"><h3>Resueltos</h3><p id="r2_resueltos" style="color:#27ae60;">0</p></div>
                 </div>
-                <div class="desglose" id="r2_desglose"></div>
+                <div class="desglose" id="r2_desglose">Cargando desglose...</div>
             </div>
 
             <div class="card" style="border-top-color: #e67e22;">
                 <h2>R3 y R4: Informes y Resoluciones</h2>
-                <div class="formula-box"><strong>Lógica:</strong> Conteo de expedientes resueltos (R4) y filtro para ND/NR (R3).</div>
+                <div class="formula-box"><strong>Lógica:</strong> Conteo histórico de resoluciones dictadas (R4) y filtro de informes técnicos ND/NR (R3).</div>
                 <div class="grid">
                     <div class="stat"><h3>R3: Informes Técnicos</h3><p id="r3_informes">0</p></div>
                     <div class="stat"><h3>R4: Resoluciones Dictadas</h3><p id="r4_resoluciones">0</p></div>
@@ -105,69 +113,75 @@
             </div>
         </div>
 
-        <!-- R6 -->
+        <!-- ==========================================
+             SECCIÓN R6
+             ========================================== -->
         <div class="card" style="border-top-color: #9b59b6;">
             <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
+            <p class="desc">Histórico completo de expedientes que ya terminaron su tramitación.</p>
             <div class="grid" style="grid-template-columns: 1fr 1fr;">
                 <div><canvas id="grafico_r6_anio"></canvas></div>
                 <div><canvas id="grafico_r6_tipo"></canvas></div>
             </div>
         </div>
 
-        <!-- R8, R9, R11 (Sección con Desglose) -->
+        <!-- ==========================================
+             SECCIÓN R8, R9, R11 (DETALLADOS)
+             ========================================== -->
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
             
             <!-- R8: OBRAS -->
             <div class="card" style="border-top-color: #1abc9c;">
                 <h2>R8: Obras (VP y VC)</h2>
                 
-                <h3 style="font-size: 14px; margin-top: 15px;">Modificación de Cauce (VP)</h3>
+                <div class="title-sec">Modificación de Cauce (VP)</div>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
                     <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r8_vp_total" style="font-size: 18px;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Resueltos</h3><p id="r8_vp_res" style="font-size: 18px; color:#27ae60;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r8_vp_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
                 </div>
-                <div class="desglose" id="r8_vp_estados"></div>
+                <div class="desglose" id="r8_vp_estados">Cargando...</div>
 
-                <h3 style="font-size: 14px; margin-top: 25px;">Construcción (VC)</h3>
+                <div class="title-sec">Construcción (VC)</div>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
                     <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r8_vc_total" style="font-size: 18px;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Resueltos</h3><p id="r8_vc_res" style="font-size: 18px; color:#27ae60;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r8_vc_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
                 </div>
-                <div class="desglose" id="r8_vc_estados"></div>
+                <div class="desglose" id="r8_vc_estados">Cargando...</div>
             </div>
 
             <!-- R9: DP -->
             <div class="card" style="border-top-color: #f1c40f;">
                 <h2>R9: Reporte de DP</h2>
+                <p class="desc">Peticiones de Perfeccionamiento de Títulos.</p>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 12px; margin-top: 20px;">
                     <div class="stat"><h3>Total</h3><p id="r9_total">0</p></div>
                     <div class="stat"><h3>Resueltos</h3><p id="r9_res" style="color:#27ae60;">0</p></div>
                     <div class="stat"><h3>Pendientes</h3><p id="r9_pen" style="color:#f39c12;">0</p></div>
                 </div>
-                <div class="desglose" id="r9_estados"></div>
+                <div class="desglose" id="r9_estados">Cargando...</div>
             </div>
 
             <!-- R11: TRASLADOS -->
             <div class="card" style="border-top-color: #e74c3c;">
                 <h2>R11: Cambio Pto. Captación</h2>
                 
-                <h3 style="font-size: 14px; margin-top: 15px;">Traslado (VT)</h3>
+                <div class="title-sec">Traslado (VT)</div>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
                     <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r11_vt_total" style="font-size: 18px;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Resueltos</h3><p id="r11_vt_res" style="font-size: 18px; color:#27ae60;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r11_vt_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
                 </div>
-                <div class="desglose" id="r11_vt_estados"></div>
+                <div class="desglose" id="r11_vt_estados">Cargando...</div>
 
-                <h3 style="font-size: 14px; margin-top: 25px;">Cambio Captación (VPC)</h3>
+                <div class="title-sec">Cambio Captación (VPC)</div>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
                     <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r11_vpc_total" style="font-size: 18px;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Resueltos</h3><p id="r11_vpc_res" style="font-size: 18px; color:#27ae60;">0</p></div>
                     <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r11_vpc_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
                 </div>
-                <div class="desglose" id="r11_vpc_estados"></div>
+                <div class="desglose" id="r11_vpc_estados">Cargando...</div>
             </div>
         </div>
 
