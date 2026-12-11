@@ -5,9 +5,8 @@ async function cargarDatos() {
 
         document.getElementById('fecha').textContent = data.fecha_actualizacion || "Sin fecha";
         
-        // Función auxiliar para armar el texto de desglose
         const generarDesgloseHTML = (estados) => {
-            if (!estados) return "";
+            if (!estados) return "Sin desglose";
             return "<strong>Desglose:</strong> " + Object.entries(estados).map(([k, v]) => `${k}: ${v}`).join(" | ");
         };
 
@@ -35,13 +34,20 @@ async function cargarDatos() {
                 if (data.r1_cdc.por_region) {
                     Object.keys(data.r1_cdc.por_region).sort((a, b) => a - b).forEach(region => {
                         let r = data.r1_cdc.por_region[region];
+                        let log = r.logrado || { "t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0 };
+                        let mta = r.meta || { "t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0 };
+                        
+                        let avanceRegion = mta.Total > 0 ? ((log.Total / mta.Total) * 100).toFixed(1) + '%' : 'N/A';
+                        let colorAvance = mta.Total > 0 && log.Total >= mta.Total ? '#27ae60' : '#333';
+
                         tbody.innerHTML += `<tr>
                             <td><strong>${region}</strong></td>
-                            <td>${r["t>2"] || 0}</td>
-                            <td>${r["Obras"] || 0}</td>
-                            <td>${r["SSR"] || 0}</td>
-                            <td>${r["Volumen"] || 0}</td>
-                            <td style="background:#e8f4f8;"><strong>${r["Total"] || 0}</strong></td>
+                            <td>${log["t>2"]} / ${mta["t>2"]}</td>
+                            <td>${log["Obras"]} / ${mta["Obras"]}</td>
+                            <td>${log["SSR"]} / ${mta["SSR"]}</td>
+                            <td>${log["Volumen"]} / ${mta["Volumen"]}</td>
+                            <td><strong>${log["Total"]} / ${mta["Total"]}</strong></td>
+                            <td style="color:${colorAvance}; font-weight:bold;">${avanceRegion}</td>
                         </tr>`;
                     });
                 }
@@ -67,7 +73,7 @@ async function cargarDatos() {
                     type: 'bar',
                     data: {
                         labels: Object.keys(data.r6_resueltos.por_anio).sort(),
-                        datasets: [{ label: 'Resueltos', data: Object.keys(data.r6_resueltos.por_anio).sort().map(k => data.r6_resueltos.por_anio[k]), backgroundColor: '#9b59b6' }]
+                        datasets: [{ label: 'Resueltos (Histórico)', data: Object.keys(data.r6_resueltos.por_anio).sort().map(k => data.r6_resueltos.por_anio[k]), backgroundColor: '#9b59b6' }]
                     },
                     options: { plugins: { title: { display: true, text: 'Por Año' } } }
                 });
@@ -88,14 +94,12 @@ async function cargarDatos() {
 
         // --- R8 OBRAS (VP y VC) ---
         if (data.r8_obras) {
-            // VP
             let vp = data.r8_obras.VP || { total:0, resueltos:0, pendientes:0, estados:{} };
             document.getElementById('r8_vp_total').textContent = vp.total;
             document.getElementById('r8_vp_res').textContent = vp.resueltos;
             document.getElementById('r8_vp_pen').textContent = vp.pendientes;
             document.getElementById('r8_vp_estados').innerHTML = generarDesgloseHTML(vp.estados);
             
-            // VC
             let vc = data.r8_obras.VC || { total:0, resueltos:0, pendientes:0, estados:{} };
             document.getElementById('r8_vc_total').textContent = vc.total;
             document.getElementById('r8_vc_res').textContent = vc.resueltos;
@@ -113,14 +117,12 @@ async function cargarDatos() {
 
         // --- R11 TRASLADOS (VT y VPC) ---
         if (data.r11_traslados) {
-            // VT
             let vt = data.r11_traslados.VT || { total:0, resueltos:0, pendientes:0, estados:{} };
             document.getElementById('r11_vt_total').textContent = vt.total;
             document.getElementById('r11_vt_res').textContent = vt.resueltos;
             document.getElementById('r11_vt_pen').textContent = vt.pendientes;
             document.getElementById('r11_vt_estados').innerHTML = generarDesgloseHTML(vt.estados);
             
-            // VPC
             let vpc = data.r11_traslados.VPC || { total:0, resueltos:0, pendientes:0, estados:{} };
             document.getElementById('r11_vpc_total').textContent = vpc.total;
             document.getElementById('r11_vpc_res').textContent = vpc.resueltos;
