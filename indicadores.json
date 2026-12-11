@@ -1,10 +1,10 @@
 {
-    "fecha_actualizacion": "2026-12-11 11:29:20",
+    "fecha_actualizacion": "2026-12-11 11:45:53",
     "r1_cdc": {
         "meta_anual": 9550,
         "resueltos_2026": 20,
-        "total_consultados": 99,
-        "pendientes": 29,
+        "total_consultados": 97,
+        "pendientes": 27,
         "c1_t2anios": 35,
         "c2_ssr": 0,
         "c3_volumen": 35,
