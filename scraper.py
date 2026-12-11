@@ -12,16 +12,13 @@ HEADERS = {
 }
 
 def consultar_api(codigo):
-    """Consulta la API solo para verificar si un 'P' cambió de estado"""
     try:
         response = requests.get(URL_API, params={"cod_expediente_solicitud": codigo}, headers=HEADERS, timeout=15)
         if response.status_code == 200:
             data = response.json()
             if data and 'detalle' in data and data['detalle']:
                 detalle = data['detalle']
-                estado = str(detalle.get('SituacionActual', '')).strip()
-                fecha_res = str(detalle.get('RdaFechRes') or detalle.get('FechDocumento') or '')
-                return estado, fecha_res
+                return str(detalle.get('SituacionActual', '')).strip(), str(detalle.get('RdaFechRes') or '')
     except Exception:
         pass
     return None, None
@@ -30,22 +27,41 @@ def extraer_anio(fecha_str):
     if pd.isna(fecha_str) or not fecha_str: return 0
     fecha_str = str(fecha_str).strip()
     if len(fecha_str) >= 4:
-        try: return int(fecha_str[:4]) # YYYY-MM-DD
+        try: return int(fecha_str[:4]) # YYYY
         except:
             try: return int(fecha_str[-4:]) # DD-MM-YYYY
             except: return 0
     return 0
 
 def generar_indicadores():
-    print("Leyendo Excel y preparando datos...")
+    print("Leyendo Excel...")
     try:
         df = pd.read_excel('datos_darh.xlsx')
-        df.columns = df.columns.str.strip() # Quitar espacios en los nombres de columnas
+        df.columns = df.columns.str.strip()
     except Exception as e:
         print(f"Error leyendo Excel: {e}")
         return
 
     print(f"Total de filas encontradas: {len(df)}")
+    print("=== COLUMNAS DETECTADAS ===")
+    print(df.columns.tolist())
+    print("===========================")
+
+    # AUTO-DETECTAR COLUMNAS (Busca fragmentos de texto)
+    col_codigo = next((c for c in df.columns if 'Codigo' in c), None)
+    col_estado = next((c for c in df.columns if 'Sit' in c or 'Estado' in c), None)
+    col_peticionario = next((c for c in df.columns if 'Petic' in c or 'Nombre' in c), None)
+    col_resolucion = next((c for c in df.columns if 'Resol' in c or 'Fecha F' in c), None)
+    
+    # Para las fechas de ingreso, busca las que digan 'Fecha'
+    cols_fechas = [c for c in df.columns if 'Fecha' in c]
+
+    print(f"Columna Código: {col_codigo}")
+    print(f"Columna Estado: {col_estado}")
+    print(f"Columna Peticionario: {col_peticionario}")
+    print(f"Columna Resolución: {col_resolucion}")
+    print(f"Columnas de Fechas: {cols_fechas}")
+
     stats = {
         "fecha_actualizacion": time.strftime("%Y-%m-%d %H:%M:%S"),
         "r1_cdc": { "meta_anual": 9550, "resueltos_2026": 0, "total_consultados": 0, "pendientes": 0, "c1_t2anios": 0, "c2_ssr": 0, "c3_volumen": 0, "c4_obras": 0, "por_region": {} },
@@ -54,40 +70,37 @@ def generar_indicadores():
         "r6_resueltos": { "por_anio": {}, "por_tipo": {} },
         "r8_obras": { "VP": 0, "VC": 0 }, "r9_dp": 0, "r11_traslados": { "VT": 0, "VPC": 0 }
     }
-    
-    def get_val(row, posibles):
-        for p in posibles:
-            for col in row.index:
-                if p.lower() in col.lower() and pd.notna(row[col]):
-                    return str(row[col]).strip()
-        return ""
 
     for i, row in df.iterrows():
-        if i % 1000 == 0: print(f"Procesando registro {i} de {len(df)}...")
+        if i % 2000 == 0: print(f"Procesando {i} de {len(df)}...")
         
-        codigo = str(row.get('CodigoCompleto', '')).strip()
+        codigo = str(row[col_codigo]).strip() if col_codigo and pd.notna(row[col_codigo]) else ""
         if not codigo or codigo == 'nan': continue
             
         tipo = codigo.split('-')[0] if '-' in codigo else 'Desconocido'
         
-        # AQUÍ ESTÁ LA CORRECCIÓN PARA EL ERROR 'RI'
         region = 0
-        partes_codigo = codigo.split('-')
-        if len(partes_codigo) > 1:
-            try:
-                region = int(partes_codigo[1][:2])
-            except ValueError:
-                region = 0 # Si no es un número (ej. 'RI'), asignar a Región 0
+        partes = codigo.split('-')
+        if len(partes) > 1:
+            try: region = int(partes[1][:2])
+            except ValueError: region = 0
+            
+        estado_excel = str(row[col_estado]).upper().strip() if col_estado and pd.notna(row[col_estado]) else ""
+        peticionario = str(row[col_peticionario]).lower().strip() if col_peticionario and pd.notna(row[col_peticionario]) else ""
         
-        estado_excel = get_val(row, ['Sit. Actual', 'Situación Actual']).upper()
-        peticionario = get_val(row, ['PETICIONARIO', 'Solicitante']).lower()
-        
-        f_ing_orig = row.get('Fecha Ingreso')
-        f_ing_final = row.get('Fecha Ingreso.1')
-        anio_ingreso = extraer_anio(f_ing_final) if pd.notna(f_ing_final) else extraer_anio(f_ing_orig)
-
-        fecha_res_excel = get_val(row, ['Fecha Resolución', 'Fecha Resolucion', 'Fecha F'])
+        # Extraer años (usando la última fecha de ingreso si existe)
+        anio_ingreso = 0
+        for cf in reversed(cols_fechas):
+            if cf != col_resolucion and pd.notna(row[cf]):
+                anio_ingreso = extraer_anio(row[cf])
+                break
+                
+        fecha_res_excel = row[col_resolucion] if col_resolucion and pd.notna(row[col_resolucion]) else ""
         anio_res_excel = extraer_anio(fecha_res_excel)
+
+        # Imprimir primeras 3 filas para depurar
+        if i < 3:
+            print(f"DEBUG Fila {i}: Codigo='{codigo}' | Estado='{estado_excel}' | AñoIngreso={anio_ingreso} | AñoRes={anio_res_excel} | Peticionario='{peticionario}'")
 
         estado_final = estado_excel
         anio_res_final = anio_res_excel
