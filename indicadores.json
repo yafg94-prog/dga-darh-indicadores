@@ -1,128 +1,51 @@
 {
-    "fecha_actualizacion": "2026-12-11 14:23:04",
+    "fecha_actualizacion": "2026-12-11 14:42:38",
     "r1_cdc": {
         "meta_anual": 9550,
-        "resueltos_2026": 0,
-        "total_consultados": 23811,
-        "pendientes": 23811,
-        "c1_t2anios": 0,
+        "resueltos_2026": 1,
+        "total_consultados": 1000,
+        "pendientes": 756,
+        "c1_t2anios": 186,
         "c2_ssr": 0,
-        "c3_volumen": 0,
+        "c3_volumen": 15,
         "c4_obras": 0,
         "por_region": {
             "15": {
-                "t>2": 0,
+                "t>2": 33,
                 "SSR": 0,
                 "Volumen": 0,
                 "Obras": 0,
-                "Total": 0
+                "Total": 33
             },
             "1": {
-                "t>2": 0,
+                "t>2": 29,
                 "SSR": 0,
-                "Volumen": 0,
+                "Volumen": 3,
                 "Obras": 0,
-                "Total": 0
+                "Total": 32
             },
             "2": {
-                "t>2": 0,
+                "t>2": 4,
                 "SSR": 0,
-                "Volumen": 0,
+                "Volumen": 4,
                 "Obras": 0,
-                "Total": 0
+                "Total": 8
             },
             "3": {
-                "t>2": 0,
+                "t>2": 32,
                 "SSR": 0,
-                "Volumen": 0,
+                "Volumen": 8,
                 "Obras": 0,
-                "Total": 0
+                "Total": 40
             },
             "4": {
-                "t>2": 0,
+                "t>2": 88,
                 "SSR": 0,
                 "Volumen": 0,
                 "Obras": 0,
-                "Total": 0
+                "Total": 88
             },
             "0": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "5": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "6": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "13": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "7": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "16": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "8": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "9": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "10": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "14": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "11": {
-                "t>2": 0,
-                "SSR": 0,
-                "Volumen": 0,
-                "Obras": 0,
-                "Total": 0
-            },
-            "12": {
                 "t>2": 0,
                 "SSR": 0,
                 "Volumen": 0,
@@ -136,11 +59,59 @@
         "resueltos": 0,
         "pendientes": 0
     },
-    "r3_informes": 0,
-    "r4_resoluciones": 0,
+    "r3_informes": 127,
+    "r4_resoluciones": 244,
     "r6_resueltos": {
-        "por_anio": {},
-        "por_tipo": {}
+        "por_anio": {
+            "2015": 1,
+            "2016": 2,
+            "2005": 28,
+            "2020": 12,
+            "2017": 1,
+            "2021": 32,
+            "2022": 35,
+            "2012": 9,
+            "2024": 3,
+            "2023": 19,
+            "2006": 2,
+            "1991": 1,
+            "0": 29,
+            "2003": 3,
+            "1998": 3,
+            "4619": 1,
+            "4602": 2,
+            "2026": 1,
+            "2011": 6,
+            "2008": 4,
+            "2002": 3,
+            "2018": 2,
+            "2025": 8,
+            "1978": 2,
+            "1993": 4,
+            "2019": 2,
+            "1992": 2,
+            "1983": 1,
+            "1969": 6,
+            "1977": 1,
+            "1955": 1,
+            "1976": 2,
+            "1967": 1,
+            "1997": 1,
+            "1982": 2,
+            "2009": 6,
+            "2007": 1,
+            "1970": 1,
+            "2013": 1,
+            "2014": 1,
+            "1968": 2
+        },
+        "por_tipo": {
+            "NR": 38,
+            "ND": 89,
+            "VPC": 77,
+            "M": 26,
+            "UA": 14
+        }
     },
     "r8_obras": {
         "VP": 0,
@@ -149,6 +120,6 @@
     "r9_dp": 0,
     "r11_traslados": {
         "VT": 0,
-        "VPC": 0
+        "VPC": 77
     }
 }
