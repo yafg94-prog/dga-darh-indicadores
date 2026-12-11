@@ -1,14 +1,14 @@
 {
-    "fecha_actualizacion": "2026-12-11 17:49:30",
+    "fecha_actualizacion": "2026-12-11 19:23:23",
     "r1_cdc": {
         "meta_anual": 9550,
-        "resueltos_2026": 119,
-        "total_consultados": 11255,
-        "pendientes_stock": 250,
-        "c1_t2anios": 4,
-        "c2_ssr": 0,
-        "c3_volumen": 64,
-        "c4_obras": 51,
+        "resueltos_2026": 7659,
+        "total_consultados": 316316,
+        "pendientes_stock": 21022,
+        "c1_t2anios": 2353,
+        "c2_ssr": 251,
+        "c3_volumen": 4157,
+        "c4_obras": 898,
         "por_region": {
             "1": {
                 "logrado": {
@@ -41,6 +41,230 @@
                     "Obras": 30,
                     "Total": 150
                 }
+            },
+            "3": {
+                "logrado": {
+                    "t>2": 14,
+                    "SSR": 1,
+                    "Volumen": 48,
+                    "Obras": 34,
+                    "Total": 97
+                },
+                "meta": {
+                    "t>2": 50,
+                    "SSR": 1,
+                    "Volumen": 259,
+                    "Obras": 40,
+                    "Total": 350
+                }
+            },
+            "4": {
+                "logrado": {
+                    "t>2": 14,
+                    "SSR": 7,
+                    "Volumen": 100,
+                    "Obras": 64,
+                    "Total": 185
+                },
+                "meta": {
+                    "t>2": 80,
+                    "SSR": 16,
+                    "Volumen": 224,
+                    "Obras": 50,
+                    "Total": 370
+                }
+            },
+            "5": {
+                "logrado": {
+                    "t>2": 207,
+                    "SSR": 23,
+                    "Volumen": 162,
+                    "Obras": 78,
+                    "Total": 470
+                },
+                "meta": {
+                    "t>2": 600,
+                    "SSR": 20,
+                    "Volumen": 100,
+                    "Obras": 80,
+                    "Total": 800
+                }
+            },
+            "6": {
+                "logrado": {
+                    "t>2": 222,
+                    "SSR": 32,
+                    "Volumen": 140,
+                    "Obras": 122,
+                    "Total": 516
+                },
+                "meta": {
+                    "t>2": 600,
+                    "SSR": 45,
+                    "Volumen": 105,
+                    "Obras": 100,
+                    "Total": 850
+                }
+            },
+            "7": {
+                "logrado": {
+                    "t>2": 366,
+                    "SSR": 15,
+                    "Volumen": 481,
+                    "Obras": 69,
+                    "Total": 931
+                },
+                "meta": {
+                    "t>2": 700,
+                    "SSR": 35,
+                    "Volumen": 285,
+                    "Obras": 80,
+                    "Total": 1100
+                }
+            },
+            "8": {
+                "logrado": {
+                    "t>2": 90,
+                    "SSR": 26,
+                    "Volumen": 449,
+                    "Obras": 77,
+                    "Total": 642
+                },
+                "meta": {
+                    "t>2": 376,
+                    "SSR": 25,
+                    "Volumen": 219,
+                    "Obras": 80,
+                    "Total": 700
+                }
+            },
+            "9": {
+                "logrado": {
+                    "t>2": 454,
+                    "SSR": 42,
+                    "Volumen": 407,
+                    "Obras": 51,
+                    "Total": 954
+                },
+                "meta": {
+                    "t>2": 600,
+                    "SSR": 50,
+                    "Volumen": 290,
+                    "Obras": 60,
+                    "Total": 1000
+                }
+            },
+            "10": {
+                "logrado": {
+                    "t>2": 430,
+                    "SSR": 27,
+                    "Volumen": 753,
+                    "Obras": 104,
+                    "Total": 1314
+                },
+                "meta": {
+                    "t>2": 650,
+                    "SSR": 30,
+                    "Volumen": 420,
+                    "Obras": 100,
+                    "Total": 1200
+                }
+            },
+            "11": {
+                "logrado": {
+                    "t>2": 191,
+                    "SSR": 7,
+                    "Volumen": 211,
+                    "Obras": 0,
+                    "Total": 409
+                },
+                "meta": {
+                    "t>2": 100,
+                    "SSR": 3,
+                    "Volumen": 277,
+                    "Obras": 20,
+                    "Total": 400
+                }
+            },
+            "12": {
+                "logrado": {
+                    "t>2": 4,
+                    "SSR": 0,
+                    "Volumen": 41,
+                    "Obras": 19,
+                    "Total": 64
+                },
+                "meta": {
+                    "t>2": 2,
+                    "SSR": 0,
+                    "Volumen": 118,
+                    "Obras": 30,
+                    "Total": 150
+                }
+            },
+            "13": {
+                "logrado": {
+                    "t>2": 51,
+                    "SSR": 17,
+                    "Volumen": 220,
+                    "Obras": 159,
+                    "Total": 447
+                },
+                "meta": {
+                    "t>2": 200,
+                    "SSR": 30,
+                    "Volumen": 370,
+                    "Obras": 200,
+                    "Total": 800
+                }
+            },
+            "14": {
+                "logrado": {
+                    "t>2": 215,
+                    "SSR": 16,
+                    "Volumen": 529,
+                    "Obras": 34,
+                    "Total": 794
+                },
+                "meta": {
+                    "t>2": 250,
+                    "SSR": 15,
+                    "Volumen": 420,
+                    "Obras": 35,
+                    "Total": 720
+                }
+            },
+            "15": {
+                "logrado": {
+                    "t>2": 0,
+                    "SSR": 0,
+                    "Volumen": 75,
+                    "Obras": 2,
+                    "Total": 77
+                },
+                "meta": {
+                    "t>2": 5,
+                    "SSR": 2,
+                    "Volumen": 141,
+                    "Obras": 2,
+                    "Total": 150
+                }
+            },
+            "16": {
+                "logrado": {
+                    "t>2": 91,
+                    "SSR": 38,
+                    "Volumen": 477,
+                    "Obras": 34,
+                    "Total": 640
+                },
+                "meta": {
+                    "t>2": 370,
+                    "SSR": 23,
+                    "Volumen": 327,
+                    "Obras": 30,
+                    "Total": 750
+                }
             }
         }
     },
@@ -50,91 +274,100 @@
         "pendientes": 0,
         "estados": {}
     },
-    "r3_informes": 49,
-    "r4_resoluciones": 119,
+    "r3_informes": 5394,
+    "r4_resoluciones": 7659,
     "r6_resueltos": {
         "por_anio": {
-            "1997": 492,
-            "2009": 493,
-            "1990": 273,
-            "1989": 66,
-            "1995": 333,
-            "2000": 259,
-            "2001": 441,
-            "2002": 462,
-            "1991": 375,
-            "1992": 320,
-            "2003": 302,
-            "1996": 531,
-            "1999": 378,
-            "2013": 543,
-            "1993": 72,
-            "1998": 354,
-            "2005": 297,
-            "2004": 397,
-            "2010": 287,
-            "2008": 239,
-            "2006": 804,
-            "2011": 286,
-            "2012": 508,
-            "2007": 280,
-            "2014": 322,
-            "2017": 159,
-            "2025": 128,
-            "2015": 201,
-            "2016": 153,
-            "1988": 71,
-            "1994": 74,
-            "2019": 103,
-            "2020": 124,
-            "1983": 11,
-            "1984": 18,
-            "1986": 15,
-            "2018": 163,
-            "1982": 6,
-            "1900": 1,
-            "2023": 158,
-            "2021": 65,
-            "2022": 158,
-            "2026": 128,
-            "1987": 27,
-            "1985": 6,
-            "1980": 4,
-            "2024": 118
+            "1997": 3768,
+            "2009": 12222,
+            "1990": 1950,
+            "1989": 979,
+            "1995": 2863,
+            "2000": 5069,
+            "2001": 5330,
+            "2002": 7725,
+            "1991": 2326,
+            "1992": 2101,
+            "2003": 6705,
+            "1996": 3493,
+            "1999": 5294,
+            "2013": 20371,
+            "1993": 1551,
+            "1998": 4560,
+            "2005": 6486,
+            "2004": 7834,
+            "2010": 13797,
+            "2008": 12031,
+            "2006": 11900,
+            "2011": 12052,
+            "2012": 10686,
+            "2007": 9757,
+            "2014": 13079,
+            "2017": 11045,
+            "2025": 8723,
+            "2015": 11296,
+            "2016": 11160,
+            "1988": 817,
+            "1994": 1603,
+            "2019": 8714,
+            "2020": 8257,
+            "1983": 496,
+            "1984": 336,
+            "1986": 361,
+            "2018": 9807,
+            "1982": 250,
+            "1900": 2,
+            "2023": 6589,
+            "2021": 8457,
+            "2022": 4785,
+            "2026": 8449,
+            "1987": 570,
+            "1985": 373,
+            "1980": 6,
+            "2024": 9242,
+            "1979": 3,
+            "0": 5,
+            "1981": 9,
+            "1956": 3,
+            "1978": 3,
+            "1958": 1,
+            "1967": 1,
+            "1944": 1,
+            "1971": 1
         },
         "por_tipo": {
-            "ND": 6820,
-            "NR": 2901,
-            "VT": 72,
-            "VPC": 570,
-            "VP": 416,
-            "VC": 225,
-            "VF": 1
+            "ND": 212417,
+            "NR": 41946,
+            "VT": 7481,
+            "VPC": 14321,
+            "VP": 16654,
+            "VC": 2246,
+            "VF": 229
         }
     },
     "r8_obras": {
         "VP": {
-            "total": 486,
-            "resueltos": 43,
-            "pendientes": 443,
+            "total": 17936,
+            "resueltos": 820,
+            "pendientes": 17116,
             "estados": {
-                "Aprobada": 281,
-                "Desistida": 43,
-                "Denegada": 91,
-                "Pendiente": 70,
-                "Eliminada": 1
+                "Aprobada": 10767,
+                "Desistida": 1491,
+                "Denegada": 4306,
+                "Pendiente": 1282,
+                "Eliminada": 90
             }
         },
         "VC": {
-            "total": 256,
-            "resueltos": 8,
-            "pendientes": 248,
+            "total": 2565,
+            "resueltos": 78,
+            "pendientes": 2487,
             "estados": {
-                "Denegada": 47,
-                "Aprobada": 150,
-                "Desistida": 27,
-                "Eliminada": 1,
-                "Pendiente": 31
+                "Denegada": 941,
+                "Aprobada": 1012,
+                "Desistida": 277,
+                "Eliminada": 16,
+                "Pendiente": 319
             }
         }
     },
@@ -146,26 +379,27 @@
     },
     "r11_traslados": {
         "VT": {
-            "total": 75,
-            "resueltos": 7,
-            "pendientes": 68,
+            "total": 8567,
+            "resueltos": 315,
+            "pendientes": 8252,
             "estados": {
-                "Denegada": 40,
-                "Pendiente": 3,
-                "Aprobada": 19,
-                "Desistida": 13
+                "Denegada": 2199,
+                "Pendiente": 1086,
+                "Aprobada": 4606,
+                "Desistida": 659,
+                "Eliminada": 17
             }
         },
         "VPC": {
-            "total": 598,
-            "resueltos": 12,
-            "pendientes": 586,
+            "total": 16193,
+            "resueltos": 1049,
+            "pendientes": 15144,
             "estados": {
-                "Aprobada": 266,
-                "Denegada": 224,
-                "Desistida": 78,
-                "Eliminada": 2,
-                "Pendiente": 28
+                "Aprobada": 8742,
+                "Denegada": 3949,
+                "Desistida": 1477,
+                "Eliminada": 153,
+                "Pendiente": 1872
             }
         }
     }
