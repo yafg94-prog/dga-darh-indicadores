@@ -1,34 +1,154 @@
 {
-    "fecha_actualizacion": "2026-12-11 16:40:48",
+    "fecha_actualizacion": "2026-12-11 17:30:00",
     "r1_cdc": {
         "meta_anual": 9550,
-        "resueltos_2026": 0,
-        "total_consultados": 0,
-        "pendientes": 0,
-        "c1_t2anios": 0,
-        "c2_ssr": 0,
-        "c3_volumen": 0,
-        "c4_obras": 0,
-        "por_region": {}
+        "resueltos_2026": 119,
+        "total_consultados": 11255,
+        "pendientes": 250,
+        "c1_t2anios": 10092,
+        "c2_ssr": 85,
+        "c3_volumen": 186,
+        "c4_obras": 641,
+        "por_region": {
+            "1": {
+                "t>2": 6761,
+                "SSR": 60,
+                "Volumen": 90,
+                "Obras": 130,
+                "Total": 7041
+            },
+            "2": {
+                "t>2": 3331,
+                "SSR": 25,
+                "Volumen": 96,
+                "Obras": 511,
+                "Total": 3963
+            }
+        }
     },
     "r2_reconsideraciones": {
         "total": 0,
         "resueltos": 0,
-        "pendientes": 0
+        "pendientes": 0,
+        "estados": {}
     },
-    "r3_informes": 0,
-    "r4_resoluciones": 0,
+    "r3_informes": 9721,
+    "r4_resoluciones": 11005,
     "r6_resueltos": {
-        "por_anio": {},
-        "por_tipo": {}
+        "por_anio": {
+            "1997": 492,
+            "2009": 493,
+            "1990": 273,
+            "1989": 66,
+            "1995": 333,
+            "2000": 259,
+            "2001": 441,
+            "2002": 462,
+            "1991": 375,
+            "1992": 320,
+            "2003": 302,
+            "1996": 531,
+            "1999": 378,
+            "2013": 543,
+            "1993": 72,
+            "1998": 354,
+            "2005": 297,
+            "2004": 397,
+            "2010": 287,
+            "2008": 239,
+            "2006": 804,
+            "2011": 286,
+            "2012": 508,
+            "2007": 280,
+            "2014": 322,
+            "2017": 159,
+            "2025": 128,
+            "2015": 201,
+            "2016": 153,
+            "1988": 71,
+            "1994": 74,
+            "2019": 103,
+            "2020": 124,
+            "1983": 11,
+            "1984": 18,
+            "1986": 15,
+            "2018": 163,
+            "1982": 6,
+            "1900": 1,
+            "2023": 158,
+            "2021": 65,
+            "2022": 158,
+            "2026": 128,
+            "1987": 27,
+            "1985": 6,
+            "1980": 4,
+            "2024": 118
+        },
+        "por_tipo": {
+            "ND": 6820,
+            "NR": 2901,
+            "VT": 72,
+            "VPC": 570,
+            "VP": 416,
+            "VC": 225,
+            "VF": 1
+        }
     },
     "r8_obras": {
-        "VP": 0,
-        "VC": 0
+        "VP": {
+            "total": 486,
+            "resueltos": 416,
+            "pendientes": 70,
+            "estados": {
+                "Aprobada": 281,
+                "Desistida": 43,
+                "Denegada": 91,
+                "Pendiente": 70,
+                "Eliminada": 1
+            }
+        },
+        "VC": {
+            "total": 256,
+            "resueltos": 225,
+            "pendientes": 31,
+            "estados": {
+                "Denegada": 47,
+                "Aprobada": 150,
+                "Desistida": 27,
+                "Eliminada": 1,
+                "Pendiente": 31
+            }
+        }
     },
-    "r9_dp": 0,
+    "r9_dp": {
+        "total": 0,
+        "resueltos": 0,
+        "pendientes": 0,
+        "estados": {}
+    },
     "r11_traslados": {
-        "VT": 0,
-        "VPC": 0
+        "VT": {
+            "total": 75,
+            "resueltos": 72,
+            "pendientes": 3,
+            "estados": {
+                "Denegada": 40,
+                "Pendiente": 3,
+                "Aprobada": 19,
+                "Desistida": 13
+            }
+        },
+        "VPC": {
+            "total": 598,
+            "resueltos": 570,
+            "pendientes": 28,
+            "estados": {
+                "Aprobada": 266,
+                "Denegada": 224,
+                "Desistida": 78,
+                "Eliminada": 2,
+                "Pendiente": 28
+            }
+        }
     }
 }
