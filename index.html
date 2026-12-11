@@ -21,75 +21,79 @@
         .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 12px; text-transform: uppercase; }
         .stat p { font-size: 22px; margin: 0; font-weight: bold; color: #003366; }
         
+        .progress-container { background: #e0e0e0; border-radius: 10px; height: 30px; margin-top: 10px; overflow: hidden; }
+        .progress-bar { background: #27ae60; height: 100%; color: white; text-align: center; line-height: 30px; font-weight: bold; transition: width 0.5s; }
+        
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: center; }
         th, td { border: 1px solid #ddd; padding: 8px; }
         th { background-color: #003366; color: white; }
-        
-        .tag { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; color: white;}
-        .tag-snia { background: #2980b9; }
-        .tag-manual { background: #e67e22; }
-        .tag-nuevo { background: #9b59b6; }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
             <h1>Dashboard Sábana S2 (Data Lake DARH)</h1>
-            <p>Última actualización: <span id="fecha">Cargando...</span> | Fuentes: F3 (SNIA), F4 (SSD), F5 (DTI)</p>
+            <p>Última actualización: <span id="fecha">Cargando...</span> | Fuentes: F3 (SNIA), F4 (SSD)</p>
         </header>
 
-        <!-- R1: CDC Y GESTIÓN -->
+        <!-- R1: CDC Y GESTIÓN (CON TABLA REGIONAL) -->
         <div class="card" style="border-top-color: #27ae60;">
-            <h2>R1: Reporte gestión DARH adecuado al CDC <span class="tag tag-snia">S2 · F3</span></h2>
-            <p class="desc">Gestión de expedientes a nivel nacional (Stock, ingresos, egresos) y cumplimiento de Meta Colectiva.</p>
+            <h2>R1: Reporte gestión DARH (CDC) - Meta 2026</h2>
+            <p class="desc">Gestión de expedientes resueltos en el año 2026 para el Convenio de Desempeño Colectivo.</p>
             
             <div class="formula-box">
+                <strong>Fórmula Oficial del Indicador:</strong><br>
+                (N° de Expedientes resueltos en el año 2026 / 9.550 Total del Programa) * 100<br><br>
                 <strong>Lógica de Cálculo (Campos JSON):</strong><br>
-                • <strong>Total / Stock:</strong> Conteo total de registros consultados.<br>
-                • <strong>Egresos (Resueltos):</strong> Filtro donde <code>SituacionActual</code> sea "Aprobada", "Denegada", "Desistida", etc.<br>
-                • <strong>Fórmula CDC:</strong> (Resueltos / 9550) * 100.
+                • <strong>Resueltos 2026:</strong> Filtro donde <code>SituacionActual</code> es Resuelto Y la fecha de resolución (<code>RdaFechRes</code>) es del año 2026.<br>
+                • <strong>Denominador (Meta):</strong> 9.550 (Fijo por Minuta DARH).
             </div>
 
-            <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="progress-container">
+                <div class="progress-bar" id="barra-meta">0%</div>
+            </div>
+            <p style="text-align: right; color: #666; margin-top: 5px;">
+                <span id="resueltos-meta">0</span> resueltos de 9.550
+            </p>
+
+            <h3 style="margin-top: 30px; font-size: 16px; color: #003366;">Desglose de Componentes</h3>
+            <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-top: 10px;">
                 <div class="stat" style="border-left-color: #e74c3c;"><h3>Comp 1: &gt; 2 Años</h3><p id="c1">0</p></div>
                 <div class="stat" style="border-left-color: #e67e22;"><h3>Comp 2: SSR</h3><p id="c2">0</p></div>
                 <div class="stat" style="border-left-color: #f1c40f;"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
                 <div class="stat" style="border-left-color: #2ecc71;"><h3>Comp 4: Obras</h3><p id="c4">0</p></div>
             </div>
 
-            <div class="grid">
-                <div class="stat" style="border-left-color: #e74c3c;"><h3>Total Nacional</h3><p id="r1_total">0</p></div>
-                <div class="stat" style="border-left-color: #27ae60;"><h3>Egresos (Resueltos)</h3><p id="r1_resueltos">0</p></div>
-                <div class="stat" style="border-left-color: #f39c12;"><h3>Stock (Pendientes)</h3><p id="r1_pendientes">0</p></div>
-            </div>
-
+            <h3 style="margin-top: 20px; font-size: 16px; color: #003366;">Programa por Región (Estructura Excel)</h3>
             <table>
                 <thead>
-                    <tr><th>Región</th><th>t &gt; 2 años</th><th>SSR</th><th>Volumen</th><th>Obras</th><th>Total</th></tr>
+                    <tr>
+                        <th>Región</th>
+                        <th>&lt; 2 AÑOS</th>
+                        <th>OBRAS</th>
+                        <th>SSR</th>
+                        <th>VOLUMEN</th>
+                        <th>Total general</th>
+                    </tr>
                 </thead>
                 <tbody id="tbody-regiones"></tbody>
             </table>
         </div>
 
+        <!-- R2, R3, R4 -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-            <!-- R2: RECONSIDERACIONES -->
             <div class="card" style="border-top-color: #3498db;">
-                <h2>R2: Reporte de Reconsideración <span class="tag tag-snia">S2 · F3</span></h2>
-                <div class="formula-box">
-                    <strong>Lógica:</strong> Filtro donde <code>tipo</code> o <code>SituacionActual</code> contenga "Reconsideración" o "Rechaza Recurso".
-                </div>
+                <h2>R2: Reporte de Reconsideración</h2>
+                <div class="formula-box"><strong>Lógica:</strong> Filtro donde <code>tipo</code> o estado contenga "Reconsideración".</div>
                 <div class="grid">
                     <div class="stat"><h3>Total</h3><p id="r2_total">0</p></div>
                     <div class="stat"><h3>Resueltos</h3><p id="r2_resueltos">0</p></div>
                 </div>
             </div>
 
-            <!-- R3 Y R4: INFORMES Y RESOLUCIONES -->
             <div class="card" style="border-top-color: #e67e22;">
-                <h2>R3 y R4: Informes y Resoluciones <span class="tag tag-manual">S2 · F4</span></h2>
-                <div class="formula-box">
-                    <strong>Lógica:</strong> Conteo de <code>SituacionActual</code> resueltas. R3 agrupa los de tipo ND/NR (informes técnicos).
-                </div>
+                <h2>R3 y R4: Informes y Resoluciones</h2>
+                <div class="formula-box"><strong>Lógica:</strong> Conteo de expedientes resueltos (R4) y filtro para ND/NR (R3).</div>
                 <div class="grid">
                     <div class="stat"><h3>R3: Informes Técnicos</h3><p id="r3_informes">0</p></div>
                     <div class="stat"><h3>R4: Resoluciones Dictadas</h3><p id="r4_resoluciones">0</p></div>
@@ -97,38 +101,29 @@
             </div>
         </div>
 
-        <!-- R6: RESUELTOS -->
+        <!-- R6 -->
         <div class="card" style="border-top-color: #9b59b6;">
-            <h2>R6: Reporte de Resueltos por Año y Tipo <span class="tag tag-nuevo">S2 · F3</span></h2>
-            <p class="desc">Salida de expedientes terminados (Aprobados, Denegados, Desistidos).</p>
-            <div class="formula-box">
-                <strong>Lógica:</strong> Agrupación por el campo <code>anio</code> (extraído de <code>ExpFechReceDga</code>) y el campo <code>tipo</code>.
-            </div>
+            <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
             <div class="grid" style="grid-template-columns: 1fr 1fr;">
                 <div><canvas id="grafico_r6_anio"></canvas></div>
                 <div><canvas id="grafico_r6_tipo"></canvas></div>
             </div>
         </div>
 
+        <!-- R8, R9, R11 -->
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
-            <!-- R8: OBRAS -->
             <div class="card" style="border-top-color: #1abc9c;">
-                <h2>R8: Obras VP y VC <span class="tag tag-nuevo">S2</span></h2>
-                <div class="formula-box"><strong>Lógica:</strong> Filtro del campo <code>tipo</code> igual a "VP" o "VC".</div>
+                <h2>R8: Obras VP y VC</h2>
                 <div class="grid"><div class="stat"><h3>VP</h3><p id="r8_vp">0</p></div><div class="stat"><h3>VC</h3><p id="r8_vc">0</p></div></div>
             </div>
 
-            <!-- R9: DP -->
             <div class="card" style="border-top-color: #f1c40f;">
-                <h2>R9: Reporte de DP <span class="tag tag-nuevo">S2</span></h2>
-                <div class="formula-box"><strong>Lógica:</strong> Filtro del campo <code>tipo</code> igual a "DP".</div>
+                <h2>R9: Reporte de DP</h2>
                 <div class="grid"><div class="stat"><h3>Total DP</h3><p id="r9_dp">0</p></div></div>
             </div>
 
-            <!-- R11: TRASLADOS -->
             <div class="card" style="border-top-color: #e74c3c;">
-                <h2>R11: Cambio Punto Captación <span class="tag tag-nuevo">S2</span></h2>
-                <div class="formula-box"><strong>Lógica:</strong> Filtro del campo <code>tipo</code> igual a "VT" o "VPC".</div>
+                <h2>R11: Cambio Punto Captación</h2>
                 <div class="grid"><div class="stat"><h3>VT</h3><p id="r11_vt">0</p></div><div class="stat"><h3>VPC</h3><p id="r11_vpc">0</p></div></div>
             </div>
         </div>
