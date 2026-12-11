@@ -21,22 +21,16 @@ def consultar_api(codigo):
             
             detalle = data['detalle']
             
-            # 1. Datos básicos
             estado = str(detalle.get('SituacionActual', 'Desconocido')).strip()
             fecha_ingreso_str = str(detalle.get('ExpFechReceDga') or detalle.get('ExpFechIniGobe') or '')
-            
-            # 2. ¡LA CLAVE! Fecha de Resolución (RdaFechRes o Fecha Documento)
             fecha_resolucion_str = str(detalle.get('RdaFechRes') or detalle.get('FechDocumento') or '')
             
-            # 3. Solicitante
             solicitantes = detalle.get('listaSolicitantes', [])
             solicitante_nombre = str(solicitantes[0].get('NombreSolicitante', '')).lower() if solicitantes else ""
             
-            # 4. Calcular Años
             anio_ingreso = int(fecha_ingreso_str[:4]) if len(fecha_ingreso_str) >= 4 else 0
             anio_resolucion = int(fecha_resolucion_str[:4]) if len(fecha_resolucion_str) >= 4 else 0
 
-            # 5. Tipo y Región
             partes = codigo.split('-')
             tipo = partes[0] if len(partes) > 0 else 'Desconocido'
             region = int(partes[1][:2]) if len(partes) > 1 else 0
@@ -49,7 +43,7 @@ def consultar_api(codigo):
         return None
 
 def generar_indicadores():
-    print("Iniciando extracción calibrada al Excel DARH...")
+    print("Iniciando extracción...")
     try:
         df = pd.read_excel('datos_darh.xlsx')
         lista_codigos = df['CodigoCompleto'].dropna().astype(str).str.strip().tolist()
@@ -66,7 +60,14 @@ def generar_indicadores():
             "pendientes": 0, 
             "c1_t2anios": 0, "c2_ssr": 0, "c3_volumen": 0, "c4_obras": 0, 
             "por_region": {} 
-        }
+        },
+        "r2_reconsideraciones": { "total": 0, "resueltos": 0, "pendientes": 0 },
+        "r3_informes": 0, 
+        "r4_resoluciones": 0,
+        "r6_resueltos": { "por_anio": {}, "por_tipo": {} },
+        "r8_obras": { "VP": 0, "VC": 0 },
+        "r9_dp": 0,
+        "r11_traslados": { "VT": 0, "VPC": 0 }
     }
     
     estados_resueltos = ["aprobada", "aprobado", "denegada", "denegado", "desistida", "desistido", "rechaza recurso", "terminado", "totalmente tramitado"]
@@ -84,53 +85,78 @@ def generar_indicadores():
 
         stats["r1_cdc"]["total_consultados"] += 1
         
-        # Inicializar región
         if region not in stats["r1_cdc"]["por_region"]:
             stats["r1_cdc"]["por_region"][region] = {"t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0}
         
+        # -----------------------------------------
+        # LÓGICA DE RESUELTOS
+        # -----------------------------------------
         if es_resuelto:
-            # EL INDICADOR PRINCIPAL: Solo cuenta si se resolvió en 2026
+            # R1 CDC: Indicador principal (Resueltos en 2026)
             if anio_res == 2026:
                 stats["r1_cdc"]["resueltos_2026"] += 1
 
-            # CLASIFICACIÓN SEGÚN COLUMNA "META" DEL EXCEL
-            categoria_meta = ""
-            
+            # Clasificación Meta (Para la tabla regional)
             if tipo in ["VP", "VC"]:
-                categoria_meta = "Obras"
                 stats["r1_cdc"]["c4_obras"] += 1
                 stats["r1_cdc"]["por_region"][region]["Obras"] += 1
-                
             elif any(x in res["solicitante"] for x in ["sanitaria", "ssr", "rural", "aguas andinas", "essbio", "esval"]):
-                categoria_meta = "SSR"
                 stats["r1_cdc"]["c2_ssr"] += 1
                 stats["r1_cdc"]["por_region"][region]["SSR"] += 1
-                
             elif tipo in ["ND", "NR", "VF", "VPC", "VT", "UA", "NE", "VUC"]:
-                if anio_in < 2024: # Según tu Excel: < 2 AÑOS
-                    categoria_meta = "< 2 AÑOS"
+                if anio_in < 2024:
                     stats["r1_cdc"]["c1_t2anios"] += 1
                     stats["r1_cdc"]["por_region"][region]["t>2"] += 1
-                else: # Según tu Excel: VOLUMEN (2024 en adelante)
-                    categoria_meta = "VOLUMEN"
+                else:
                     stats["r1_cdc"]["c3_volumen"] += 1
                     stats["r1_cdc"]["por_region"][region]["Volumen"] += 1
+
+            # R2: Reconsideraciones
+            if tipo == "REC" or "reconsidera" in estado_lower or "rechaza recurso" in estado_lower:
+                stats["r2_reconsideraciones"]["resueltos"] += 1
+                
+            # R3 y R4: Informes y Resoluciones
+            stats["r4_resoluciones"] += 1
+            if tipo in ["ND", "NR"]:
+                stats["r3_informes"] += 1
             
+            # R6: Histórico resueltos
+            stats["r6_resueltos"]["por_anio"][str(anio_res)] = stats["r6_resueltos"]["por_anio"].get(str(anio_res), 0) + 1
+            stats["r6_resueltos"]["por_tipo"][tipo] = stats["r6_resueltos"]["por_tipo"].get(tipo, 0) + 1
+            
+            # R8: Obras VP/VC
+            if tipo == "VP": stats["r8_obras"]["VP"] += 1
+            if tipo == "VC": stats["r8_obras"]["VC"] += 1
+
+            # R9: DP
+            if tipo == "DP": stats["r9_dp"] += 1
+            
+            # R11: Traslados
+            if tipo == "VT": stats["r11_traslados"]["VT"] += 1
+            if tipo == "VPC": stats["r11_traslados"]["VPC"] += 1
+
         else:
             stats["r1_cdc"]["pendientes"] += 1
-            
-        # Total Regional
+            if tipo == "REC" or "reconsidera" in estado_lower:
+                stats["r2_reconsideraciones"]["pendientes"] += 1
+
+        # R2: Total Reconsideraciones
+        if tipo == "REC" or "reconsidera" in estado_lower or "rechaza recurso" in estado_lower:
+            stats["r2_reconsideraciones"]["total"] += 1
+
+        # Cierre Regional
         stats["r1_cdc"]["por_region"][region]["Total"] = sum([
             stats["r1_cdc"]["por_region"][region]["t>2"], 
             stats["r1_cdc"]["por_region"][region]["SSR"], 
             stats["r1_cdc"]["por_region"][region]["Volumen"], 
             stats["r1_cdc"]["por_region"][region]["Obras"]
         ])
+
         time.sleep(0.2)
         
     with open('indicadores.json', 'w', encoding='utf-8') as f:
         json.dump(stats, f, ensure_ascii=False, indent=4)
-    print("¡Proceso terminado con la lógica exacta del Excel!")
+    print("¡Proceso terminado con éxito!")
 
 if __name__ == "__main__":
     generar_indicadores()
