@@ -1,16 +1,128 @@
 {
-    "fecha_actualizacion": "2026-12-11 14:12:22",
+    "fecha_actualizacion": "2026-12-11 14:23:04",
     "r1_cdc": {
         "meta_anual": 9550,
         "resueltos_2026": 0,
-        "total_consultados": 99,
-        "pendientes": 99,
+        "total_consultados": 23811,
+        "pendientes": 23811,
         "c1_t2anios": 0,
         "c2_ssr": 0,
         "c3_volumen": 0,
         "c4_obras": 0,
         "por_region": {
+            "15": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "1": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "2": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "3": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "4": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "0": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "5": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "6": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
             "13": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "7": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "16": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "8": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "9": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "10": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "14": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "11": {
+                "t>2": 0,
+                "SSR": 0,
+                "Volumen": 0,
+                "Obras": 0,
+                "Total": 0
+            },
+            "12": {
                 "t>2": 0,
                 "SSR": 0,
                 "Volumen": 0,
