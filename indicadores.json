@@ -1,5 +1,5 @@
 {
-    "fecha_actualizacion": "2026-12-11 17:40:01",
+    "fecha_actualizacion": "2026-12-11 17:49:30",
     "r1_cdc": {
         "meta_anual": 9550,
         "resueltos_2026": 119,
@@ -11,18 +11,36 @@
         "c4_obras": 51,
         "por_region": {
             "1": {
-                "t>2": 28,
-                "SSR": 0,
-                "Volumen": 58,
-                "Obras": 21,
-                "Total": 107
+                "logrado": {
+                    "t>2": 4,
+                    "SSR": 0,
+                    "Volumen": 15,
+                    "Obras": 9,
+                    "Total": 28
+                },
+                "meta": {
+                    "t>2": 7,
+                    "SSR": 0,
+                    "Volumen": 49,
+                    "Obras": 4,
+                    "Total": 60
+                }
             },
             "2": {
-                "t>2": 21,
-                "SSR": 0,
-                "Volumen": 109,
-                "Obras": 131,
-                "Total": 261
+                "logrado": {
+                    "t>2": 0,
+                    "SSR": 0,
+                    "Volumen": 49,
+                    "Obras": 42,
+                    "Total": 91
+                },
+                "meta": {
+                    "t>2": 10,
+                    "SSR": 0,
+                    "Volumen": 110,
+                    "Obras": 30,
+                    "Total": 150
+                }
             }
         }
     },
@@ -32,8 +50,8 @@
         "pendientes": 0,
         "estados": {}
     },
-    "r3_informes": 9721,
-    "r4_resoluciones": 11005,
+    "r3_informes": 49,
+    "r4_resoluciones": 119,
     "r6_resueltos": {
         "por_anio": {
             "1997": 492,
@@ -97,8 +115,8 @@
     "r8_obras": {
         "VP": {
             "total": 486,
-            "resueltos": 416,
-            "pendientes": 70,
+            "resueltos": 43,
+            "pendientes": 443,
             "estados": {
                 "Aprobada": 281,
                 "Desistida": 43,
@@ -109,8 +127,8 @@
         },
         "VC": {
             "total": 256,
-            "resueltos": 225,
-            "pendientes": 31,
+            "resueltos": 8,
+            "pendientes": 248,
             "estados": {
                 "Denegada": 47,
                 "Aprobada": 150,
@@ -129,8 +147,8 @@
     "r11_traslados": {
         "VT": {
             "total": 75,
-            "resueltos": 72,
-            "pendientes": 3,
+            "resueltos": 7,
+            "pendientes": 68,
             "estados": {
                 "Denegada": 40,
                 "Pendiente": 3,
@@ -140,8 +158,8 @@
         },
         "VPC": {
             "total": 598,
-            "resueltos": 570,
-            "pendientes": 28,
+            "resueltos": 12,
+            "pendientes": 586,
             "estados": {
                 "Aprobada": 266,
                 "Denegada": 224,
