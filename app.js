@@ -5,6 +5,12 @@ async function cargarDatos() {
 
         document.getElementById('fecha').textContent = data.fecha_actualizacion || "Sin fecha";
         
+        // Función auxiliar para armar el texto de desglose
+        const generarDesgloseHTML = (estados) => {
+            if (!estados) return "";
+            return "<strong>Desglose:</strong> " + Object.entries(estados).map(([k, v]) => `${k}: ${v}`).join(" | ");
+        };
+
         // --- R1 CDC Y GESTIÓN ---
         if (data.r1_cdc) {
             let meta = data.r1_cdc.meta_anual || 9550;
@@ -46,6 +52,7 @@ async function cargarDatos() {
         if (data.r2_reconsideraciones) {
             document.getElementById('r2_total').textContent = data.r2_reconsideraciones.total || 0;
             document.getElementById('r2_resueltos').textContent = data.r2_reconsideraciones.resueltos || 0;
+            document.getElementById('r2_desglose').innerHTML = generarDesgloseHTML(data.r2_reconsideraciones.estados);
         }
 
         // --- R3 Y R4 ---
@@ -79,20 +86,51 @@ async function cargarDatos() {
             }
         }
 
-        // --- R8, R9, R11 ---
+        // --- R8 OBRAS (VP y VC) ---
         if (data.r8_obras) {
-            document.getElementById('r8_vp').textContent = data.r8_obras.VP || 0;
-            document.getElementById('r8_vc').textContent = data.r8_obras.VC || 0;
+            // VP
+            let vp = data.r8_obras.VP || { total:0, resueltos:0, pendientes:0, estados:{} };
+            document.getElementById('r8_vp_total').textContent = vp.total;
+            document.getElementById('r8_vp_res').textContent = vp.resueltos;
+            document.getElementById('r8_vp_pen').textContent = vp.pendientes;
+            document.getElementById('r8_vp_estados').innerHTML = generarDesgloseHTML(vp.estados);
+            
+            // VC
+            let vc = data.r8_obras.VC || { total:0, resueltos:0, pendientes:0, estados:{} };
+            document.getElementById('r8_vc_total').textContent = vc.total;
+            document.getElementById('r8_vc_res').textContent = vc.resueltos;
+            document.getElementById('r8_vc_pen').textContent = vc.pendientes;
+            document.getElementById('r8_vc_estados').innerHTML = generarDesgloseHTML(vc.estados);
         }
-        document.getElementById('r9_dp').textContent = data.r9_dp || 0;
+
+        // --- R9 DP ---
+        if (data.r9_dp) {
+            document.getElementById('r9_total').textContent = data.r9_dp.total;
+            document.getElementById('r9_res').textContent = data.r9_dp.resueltos;
+            document.getElementById('r9_pen').textContent = data.r9_dp.pendientes;
+            document.getElementById('r9_estados').innerHTML = generarDesgloseHTML(data.r9_dp.estados);
+        }
+
+        // --- R11 TRASLADOS (VT y VPC) ---
         if (data.r11_traslados) {
-            document.getElementById('r11_vt').textContent = data.r11_traslados.VT || 0;
-            document.getElementById('r11_vpc').textContent = data.r11_traslados.VPC || 0;
+            // VT
+            let vt = data.r11_traslados.VT || { total:0, resueltos:0, pendientes:0, estados:{} };
+            document.getElementById('r11_vt_total').textContent = vt.total;
+            document.getElementById('r11_vt_res').textContent = vt.resueltos;
+            document.getElementById('r11_vt_pen').textContent = vt.pendientes;
+            document.getElementById('r11_vt_estados').innerHTML = generarDesgloseHTML(vt.estados);
+            
+            // VPC
+            let vpc = data.r11_traslados.VPC || { total:0, resueltos:0, pendientes:0, estados:{} };
+            document.getElementById('r11_vpc_total').textContent = vpc.total;
+            document.getElementById('r11_vpc_res').textContent = vpc.resueltos;
+            document.getElementById('r11_vpc_pen').textContent = vpc.pendientes;
+            document.getElementById('r11_vpc_estados').innerHTML = generarDesgloseHTML(vpc.estados);
         }
 
     } catch (error) {
         console.error("Error:", error);
-        document.getElementById('fecha').textContent = "Esperando actualización de GitHub Pages...";
+        document.getElementById('fecha').textContent = "Error al cargar los datos.";
     }
 }
 cargarDatos();
