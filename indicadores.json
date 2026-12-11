@@ -1,28 +1,28 @@
 {
-    "fecha_actualizacion": "2026-12-11 17:30:00",
+    "fecha_actualizacion": "2026-12-11 17:40:01",
     "r1_cdc": {
         "meta_anual": 9550,
         "resueltos_2026": 119,
         "total_consultados": 11255,
-        "pendientes": 250,
-        "c1_t2anios": 10092,
-        "c2_ssr": 85,
-        "c3_volumen": 186,
-        "c4_obras": 641,
+        "pendientes_stock": 250,
+        "c1_t2anios": 4,
+        "c2_ssr": 0,
+        "c3_volumen": 64,
+        "c4_obras": 51,
         "por_region": {
             "1": {
-                "t>2": 6761,
-                "SSR": 60,
-                "Volumen": 90,
-                "Obras": 130,
-                "Total": 7041
+                "t>2": 28,
+                "SSR": 0,
+                "Volumen": 58,
+                "Obras": 21,
+                "Total": 107
             },
             "2": {
-                "t>2": 3331,
-                "SSR": 25,
-                "Volumen": 96,
-                "Obras": 511,
-                "Total": 3963
+                "t>2": 21,
+                "SSR": 0,
+                "Volumen": 109,
+                "Obras": 131,
+                "Total": 261
             }
         }
     },
