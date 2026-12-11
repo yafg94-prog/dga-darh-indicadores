@@ -55,7 +55,6 @@ def generar_indicadores():
         "r8_obras": { "VP": 0, "VC": 0 }, "r9_dp": 0, "r11_traslados": { "VT": 0, "VPC": 0 }
     }
     
-    # Función auxiliar para buscar valores en columnas que pueden tener nombres variables
     def get_val(row, posibles):
         for p in posibles:
             for col in row.index:
@@ -70,13 +69,19 @@ def generar_indicadores():
         if not codigo or codigo == 'nan': continue
             
         tipo = codigo.split('-')[0] if '-' in codigo else 'Desconocido'
-        region = int(codigo.split('-')[1][:2]) if len(codigo.split('-')) > 1 else 0
         
-        # Datos del Excel
+        # AQUÍ ESTÁ LA CORRECCIÓN PARA EL ERROR 'RI'
+        region = 0
+        partes_codigo = codigo.split('-')
+        if len(partes_codigo) > 1:
+            try:
+                region = int(partes_codigo[1][:2])
+            except ValueError:
+                region = 0 # Si no es un número (ej. 'RI'), asignar a Región 0
+        
         estado_excel = get_val(row, ['Sit. Actual', 'Situación Actual']).upper()
         peticionario = get_val(row, ['PETICIONARIO', 'Solicitante']).lower()
         
-        # Las fechas en el Excel están en las columnas B y C (Fecha Ingreso y Fecha Ingreso.1)
         f_ing_orig = row.get('Fecha Ingreso')
         f_ing_final = row.get('Fecha Ingreso.1')
         anio_ingreso = extraer_anio(f_ing_final) if pd.notna(f_ing_final) else extraer_anio(f_ing_orig)
@@ -84,40 +89,29 @@ def generar_indicadores():
         fecha_res_excel = get_val(row, ['Fecha Resolución', 'Fecha Resolucion', 'Fecha F'])
         anio_res_excel = extraer_anio(fecha_res_excel)
 
-        # =======================================================
-        # LÓGICA HÍBRIDA
-        # =======================================================
         estado_final = estado_excel
         anio_res_final = anio_res_excel
 
-        # Si el Excel dice que está Pendiente (empieza con P), consultamos la API
         if estado_excel.startswith('P'):
             estado_api, fecha_res_api = consultar_api(codigo)
             if estado_api:
                 estado_final = estado_api.upper()
                 anio_res_final = extraer_anio(fecha_res_api) if fecha_res_api else anio_ingreso
-            time.sleep(0.3) # Pausa solo para los pendientes
+            time.sleep(0.3)
 
-        # Si después de todo no tenemos año de resolución, pero está resuelto, asumimos el año de ingreso
         if anio_res_final == 0 and not estado_final.startswith('P'):
             anio_res_final = anio_ingreso
 
-        # =======================================================
-        # CONTABILIZACIÓN
-        # =======================================================
         stats["r1_cdc"]["total_consultados"] += 1
         if region not in stats["r1_cdc"]["por_region"]:
             stats["r1_cdc"]["por_region"][region] = {"t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0}
 
-        # Validar si está resuelto (Aprobado, Denegado, Desistido, etc.)
         es_resuelto = not estado_final.startswith('P') and estado_final != ""
 
         if es_resuelto:
-            # R1: Meta 2026
             if anio_res_final == 2026:
                 stats["r1_cdc"]["resueltos_2026"] += 1
 
-            # R1: Clasificación Regional (SSR, Obras, >2 años, Volumen)
             if tipo in ["VP", "VC"]:
                 stats["r1_cdc"]["c4_obras"] += 1
                 stats["r1_cdc"]["por_region"][region]["Obras"] += 1
@@ -132,12 +126,10 @@ def generar_indicadores():
                     stats["r1_cdc"]["c3_volumen"] += 1
                     stats["r1_cdc"]["por_region"][region]["Volumen"] += 1
 
-            # R6: Gráficos históricos
             anio_graf = str(anio_res_final)
             stats["r6_resueltos"]["por_anio"][anio_graf] = stats["r6_resueltos"]["por_anio"].get(anio_graf, 0) + 1
             stats["r6_resueltos"]["por_tipo"][tipo] = stats["r6_resueltos"]["por_tipo"].get(tipo, 0) + 1
 
-            # Otros Reportes
             if tipo == "VP": stats["r8_obras"]["VP"] += 1
             if tipo == "VC": stats["r8_obras"]["VC"] += 1
             if tipo == "DP": stats["r9_dp"] += 1
