@@ -4,34 +4,35 @@
     <meta charset="UTF-8">
     <title>Dashboard Reportes DARH - Data Lake</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; margin: 0; padding: 20px; color: #333; }
         .container { max-width: 1200px; margin: auto; }
         header { background: #003366; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
-        
+
         .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 5px solid #003366; }
         .card h2 { margin-top: 0; color: #003366; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; display: flex; justify-content: space-between;}
         .card p.desc { font-size: 13px; color: #555; margin-bottom: 15px; font-style: italic; }
-        
+
         .formula-box { background: #f8f9fa; border-left: 4px solid #6c757d; padding: 10px 15px; margin: 10px 0; font-size: 13px; font-family: monospace; color: #495057; line-height: 1.5;}
         .formula-box strong { color: #003366; }
-        
+
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
         .stat { text-align: center; background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #003366; }
         .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 12px; text-transform: uppercase; }
         .stat p { font-size: 22px; margin: 0; font-weight: bold; color: #003366; }
-        
+
         .progress-container { background: #e0e0e0; border-radius: 10px; height: 30px; margin-top: 10px; overflow: hidden; }
         .progress-bar { background: #27ae60; height: 100%; color: white; text-align: center; line-height: 30px; font-weight: bold; transition: width 0.5s; }
-        
+
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; text-align: center; }
         th, td { border: 1px solid #ddd; padding: 8px; }
         th { background-color: #003366; color: white; }
         tr:nth-child(even) { background-color: #f9f9f9; }
-        
+
         .desglose { font-size: 12px; color: #555; margin-top: 10px; background: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
         .desglose strong { color: #003366; }
-        
+
         .title-sec { margin-top: 25px; font-size: 15px; color: #003366; font-weight: bold; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-bottom: 10px;}
 
         .mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -41,7 +42,7 @@
         .scroll-box { max-height: 280px; overflow: auto; }
         .tabla-regiones th, .tabla-regiones td { padding: 6px 5px; font-size: 11px; }
 
-        /* Estilos nuevos para R6 */
+        /* Estilos R6 */
         .r6-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 15px; background: #f8f9fa; padding: 10px 14px; border-radius: 8px; border: 1px solid #e3e8ee; }
         .r6-toolbar label { font-size: 13px; font-weight: 600; color: #003366; }
         .r6-toolbar select { padding: 7px 12px; border-radius: 6px; border: 1px solid #b8c4d0; font-size: 13px; background: #fff; color: #333; min-width: 240px; }
@@ -62,7 +63,7 @@
         <div class="card" style="border-top-color: #27ae60;">
             <h2>R1: Reporte gestión DARH (CDC) - Meta 2026</h2>
             <p class="desc">Gestión de expedientes resueltos en el año 2026 para el Convenio de Desempeño Colectivo.</p>
-            
+
             <div class="formula-box">
                 <strong>Fórmula Oficial del Indicador:</strong><br>
                 (N° de Expedientes resueltos en el año 2026 / 9.550 Total del Programa) * 100<br><br>
@@ -171,7 +172,7 @@
         </div>
 
         <!-- ==========================================
-             SECCIÓN R6 MEJORADA: SOLO RESUELTOS (APROBADO / DENEGADO / DESISTIDO)
+             SECCIÓN R6: SOLO RESUELTOS (APROBADO / DENEGADO / DESISTIDO)
              ========================================== -->
         <div class="card" style="border-top-color: #9b59b6;">
             <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
@@ -229,7 +230,7 @@
             <!-- R8 -->
             <div class="card" style="border-top-color: #1abc9c;">
                 <h2>R8: Obras (VP y VC)</h2>
-                
+
                 <div class="title-sec">Modificación de Cauce (VP)</div>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
                     <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r8_vp_total" style="font-size: 18px;">0</p></div>
@@ -262,7 +263,7 @@
             <!-- R11 -->
             <div class="card" style="border-top-color: #e74c3c;">
                 <h2>R11: Cambio Pto. Captación</h2>
-                
+
                 <div class="title-sec">Traslado (VT)</div>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
                     <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r11_vt_total" style="font-size: 18px;">0</p></div>
@@ -283,250 +284,12 @@
 
     </div>
 
-    <script src="app.js"></script>
+    <!-- app.js con versión para evitar caché -->
+    <script src="app.js?v=11"></script>
 
     <!-- =========================================================
-         MOTOR R6: SOLO RESUELTOS (APROBADO / DENEGADO / DESISTIDO)
+         PROCESAMIENTO DIRECTO DE R3 DESDE SSD_DGA_TODAS_REGIONES_2026.csv
          ========================================================= -->
-    <script>
-    (function () {
-        let DATA_R6 = [];
-        let chartR6Anio = null;
-        let chartR6Tipo = null;
-
-        function limpiar(t) {
-            return String(t ?? "").replace(/\s+/g, " ").trim();
-        }
-
-        function norm(t) {
-            return limpiar(t)
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .toUpperCase();
-        }
-
-        function obtenerProp(obj, posibles) {
-            const claves = Object.keys(obj || {});
-            for (const p of posibles) {
-                const pn = norm(p);
-                const k = claves.find(c => norm(c) === pn || norm(c).includes(pn));
-                if (k !== undefined) return obj[k];
-            }
-            return "";
-        }
-
-        function clasificarResultadoResuelto(estadoTxt) {
-            const e = norm(estadoTxt);
-            if (!e) return null;
-
-            // Excluir explícitamente pendientes / en trámite / intermedios
-            if (/PENDIENTE|EN\s+TRAMITE|TRAMITACION|ASIGNAD|RECIBID|INGRESAD|EN\s+PROCESO|ABIERT|SIN\s+RESOL|EN\s+REVISION|OBSERVAD|SUBSAN/.test(e)) {
-                return null;
-            }
-
-            if (/APROBAD|ACOGID|FAVORABLE|OTORGAD|CONCEDID/.test(e)) return "APROBADO";
-            if (/DENEGAD|RECHAZAD|DESFAVORABLE|INADMISIB|NEGAD/.test(e)) return "DENEGADO";
-            if (/DESISTID|DESISTIMIENTO|ABANDON/.test(e)) return "DESISTIDO";
-
-            // Si solo dice RESUELTO genérico sin detalle, lo mapeamos a APROBADO o DESCONOCIDO_RESUELTO
-            if (/RESUELT|TERMINAD|FINALIZAD|CERRAD/.test(e)) return "RESUELTO";
-
-            return null;
-        }
-
-        function extraerAnioResolucion(exp) {
-            const fechaTxt = limpiar(
-                obtenerProp(exp, [
-                    "fecha_resolucion", "fecha_resuelto", "fecha_termino",
-                    "fecha_dictamen", "fecha_resol", "fecha_fin", "fecha_cierre",
-                    "fecha", "F.Doc", "F.Ingreso"
-                ])
-            );
-            if (fechaTxt) {
-                const m = fechaTxt.match(/(19|20)\d{2}/);
-                if (m) return Number(m[0]);
-                const d = new Date(fechaTxt);
-                if (!isNaN(d.getFullYear()) && d.getFullYear() > 1900) return d.getFullYear();
-            }
-            const anioDirecto = parseInt(obtenerProp(exp, ["anio", "año", "year", "periodo"]), 10);
-            if (!isNaN(anioDirecto) && anioDirecto > 1900) return anioDirecto;
-
-            return null;
-        }
-
-        function extraerTipo(exp) {
-            const txt = norm(
-                obtenerProp(exp, [
-                    "tipo", "codigo", "cod", "tipo_expediente", "tipo_proceso",
-                    "num_proceso", "nro_proceso", "proceso", "materia", "asunto", "clasificacion"
-                ])
-            );
-            const m = txt.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD)\b/);
-            if (m) return m[1];
-            return "OTROS";
-        }
-
-        function extraerRegion(exp) {
-            return limpiar(
-                obtenerProp(exp, [
-                    "region", "región", "region_ssd", "nom_region", "nombre_region",
-                    "region_nombre", "cod_region", "zona"
-                ])
-            ) || "SIN REGIÓN";
-        }
-
-        function inicializarSelectRegiones() {
-            const sel = document.getElementById("r6_filtro_region");
-            if (!sel) return;
-
-            const regiones = [...new Set(DATA_R6.map(d => extraerRegion(d).toUpperCase()))]
-                .filter(r => r && r !== "SIN REGIÓN")
-                .sort();
-
-            sel.innerHTML = `<option value="TODAS">Todas las regiones</option>` +
-                regiones.map(r => `<option value="${r}">${r}</option>`).join("");
-        }
-
-        function renderR6() {
-            const sel = document.getElementById("r6_filtro_region");
-            const regionFiltro = sel ? sel.value : "TODAS";
-
-            const resueltos = [];
-
-            for (const exp of DATA_R6) {
-                // Verificar estado resuelto
-                const estadoTxt = obtenerProp(exp, [
-                    "estado", "situacion", "estado_expediente", "resultado", "estado_final", "estado_tramite"
-                ]);
-                const resultado = clasificarResultadoResuelto(estadoTxt);
-                if (!resultado) continue; // No resuelto o pendiente -> se omite
-
-                const region = extraerRegion(exp).toUpperCase();
-                if (regionFiltro !== "TODAS" && region !== regionFiltro) continue;
-
-                const anio = extraerAnioResolucion(exp);
-                if (!anio) continue;
-
-                const tipo = extraerTipo(exp);
-
-                resueltos.push({
-                    anio,
-                    region,
-                    tipo,
-                    resultado
-                });
-            }
-
-            const total = resueltos.length;
-            const aprobados = resueltos.filter(r => r.resultado === "APROBADO" || r.resultado === "RESUELTO").length;
-            const denegados = resueltos.filter(r => r.resultado === "DENEGADO").length;
-            const desistidos = resueltos.filter(r => r.resultado === "DESISTIDO").length;
-
-            document.getElementById("r6_total_resueltos").textContent = total.toLocaleString("es-CL");
-            document.getElementById("r6_aprobados").textContent = aprobados.toLocaleString("es-CL");
-            document.getElementById("r6_denegados").textContent = denegados.toLocaleString("es-CL");
-            document.getElementById("r6_desistidos").textContent = desistidos.toLocaleString("es-CL");
-
-            // Agrupar por año
-            const porAnio = {};
-            for (const r of resueltos) {
-                if (!porAnio[r.anio]) porAnio[r.anio] = { aprobados: 0, denegados: 0, desistidos: 0, total: 0 };
-                porAnio[r.anio].total++;
-                if (r.resultado === "APROBADO" || r.resultado === "RESUELTO") porAnio[r.anio].aprobados++;
-                else if (r.resultado === "DENEGADO") porAnio[r.anio].denegados++;
-                else if (r.resultado === "DESISTIDO") porAnio[r.anio].desistidos++;
-            }
-
-            const aniosOrdenados = Object.keys(porAnio).map(Number).sort((a, b) => a - b);
-
-            // Tabla por año
-            const tbodyAnios = document.getElementById("tbody_r6_anios");
-            if (tbodyAnios) {
-                tbodyAnios.innerHTML = aniosOrdenados.map(a => {
-                    const d = porAnio[a];
-                    return `
-                        <tr>
-                            <td><strong>${a}</strong></td>
-                            <td>${d.aprobados}</td>
-                            <td>${d.denegados}</td>
-                            <td>${d.desistidos}</td>
-                            <td><strong>${d.total}</strong></td>
-                        </tr>
-                    `;
-                }).join("") || `<tr><td colspan="5">Sin registros resueltos</td></tr>`;
-            }
-
-            // Agrupar por tipo
-            const porTipo = {};
-            for (const r of resueltos) {
-                porTipo[r.tipo] = (porTipo[r.tipo] || 0) + 1;
-            }
-            const tiposOrdenados = Object.entries(porTipo).sort((a, b) => b[1] - a[1]);
-
-            // Gráfico 1: Por Año
-            const ctxAnio = document.getElementById("grafico_r6_anio");
-            if (ctxAnio && window.Chart) {
-                if (chartR6Anio) chartR6Anio.destroy();
-                chartR6Anio = new Chart(ctxAnio, {
-                    type: "bar",
-                    data: {
-                        labels: aniosOrdenados.map(String),
-                        datasets: [
-                            { label: "Aprobados", data: aniosOrdenados.map(a => porAnio[a].aprobados), backgroundColor: "#27ae60" },
-                            { label: "Denegados", data: aniosOrdenados.map(a => porAnio[a].denegados), backgroundColor: "#e74c3c" },
-                            { label: "Desistidos", data: aniosOrdenados.map(a => porAnio[a].desistidos), backgroundColor: "#f39c12" }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: { legend: { position: "top" } },
-                        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
-                    }
-                });
-            }
-
-            // Gráfico 2: Por Tipo (dona)
-            const ctxTipo = document.getElementById("grafico_r6_tipo");
-            if (ctxTipo && window.Chart) {
-                if (chartR6Tipo) chartR6Tipo.destroy();
-                chartR6Tipo = new Chart(ctxTipo, {
-                    type: "doughnut",
-                    data: {
-                        labels: tiposOrdenados.map(([t]) => t),
-                        datasets: [{
-                            data: tiposOrdenados.map(([, v]) => v),
-                            backgroundColor: [
-                                "#1abc9c", "#2ecc71", "#3498db", "#9b59b6",
-                                "#34495e", "#16a085", "#27ae60", "#e67e22",
-                                "#e74c3c", "#f1c40f", "#7f8c8d"
-                            ]
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: { legend: { position: "top" } }
-                    }
-                });
-            }
-        }
-
-        // API global para conectar desde app.js
-        window.renderR6Resueltos = function (dataset) {
-            if (!Array.isArray(dataset)) return;
-            DATA_R6 = dataset;
-            inicializarSelectRegiones();
-            renderR6();
-        };
-
-        // Listener del desplegable de región
-        document.addEventListener("DOMContentLoaded", function () {
-            const sel = document.getElementById("r6_filtro_region");
-            if (sel) sel.addEventListener("change", renderR6);
-        });
-    })();
-    </script>
-
-    <!-- PROCESAMIENTO R3 SSD -->
     <script>
     (function () {
         const CODIGOS = ["ND", "VT", "VPC", "VP", "VC", "NR", "VV", "VF", "NC", "VFEI", "PT"];
@@ -622,6 +385,7 @@
             return data;
         }
 
+        // Filtro interno y silencioso
         function esExcluidoNoDARH(row) {
             const origen = norm(row["ORIGINADO"] || row["ORIGEN"] || "");
             const destino = norm(row["DESTINO"] || "");
@@ -726,6 +490,8 @@
             }
 
             totalDARHCalculado = totalDARH;
+            window.__R3_SSD_CALCULADO__ = true;
+
             aplicarTotalR3();
             setTimeout(aplicarTotalR3, 800);
             setTimeout(aplicarTotalR3, 2000);
