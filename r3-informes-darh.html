@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R3 — Informes Técnicos DARH 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8;
+      --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); padding: 24px;
+    }
+    h1 { font-size: 1.45rem; margin-bottom: 6px; }
+    .sub { color: var(--muted); font-size: .88rem; margin-bottom: 20px; line-height: 1.45; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card { background: var(--card); border-radius: 12px; padding: 18px; border: 1px solid var(--border); }
+    .card .label { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; }
+    .card .value { font-size: 2rem; font-weight: 700; margin-top: 6px; color: var(--accent); }
+    .card .hint { font-size: .76rem; color: var(--muted); margin-top: 4px; }
+    .section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+    .section h2 { font-size: 1.02rem; margin-bottom: 12px; color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: .76rem; text-transform: uppercase; }
+    tr:hover td { background: #273449; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+    select, input[type="text"], button {
+      background: #0f172a; color: var(--text); border: 1px solid #475569;
+      border-radius: 8px; padding: 8px 10px; font-size: .86rem;
+    }
+    button { cursor: pointer; background: #1d4ed8; border-color: #1d4ed8; }
+    button:hover { background: #2563eb; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+    .badge.ok { background: #14532d; color: #86efac; }
+    .badge.excl { background: #451a03; color: #fdba74; }
+    #estado { color: var(--muted); font-size: .86rem; margin-bottom: 12px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <h1>Indicador R3 — Informes Técnicos generados año 2026</h1>
+  <p class="sub">
+    <strong>Definición R3:</strong> Informes emitidos y numerados por el área de negocio <strong>DARH</strong> (Departamento de Administración de Recursos Hídricos). Se excluyen organismos como Organizaciones de Usuarios, Fiscalización, Hidrología, Oficina de Partes, Particulares y documentos sin numerar.
+  </p>
+
+  <div id="estado">Cargando planilla SSD_DGA_TODAS_REGIONES_2026.csv...</div>
+
+  <div class="filters" id="barraCarga" style="display:none;">
+    <label style="color:var(--muted); font-size:.86rem;">Si no carga automático, sube el CSV:</label>
+    <input type="file" id="fileInput" accept=".csv" />
+  </div>
+
+  <div class="grid" id="kpis" style="display:none;">
+    <div class="card">
+      <div class="label">R3 · Total Informes Técnicos DARH</div>
+      <div class="value" id="kpiTotal">0</div>
+      <div class="hint">Emitidos, numerados y año 2026</div>
+    </div>
+    <div class="card">
+      <div class="label">Total filas CSV</div>
+      <div class="value" id="kpiFilas" style="color:#94a3b8;">0</div>
+      <div class="hint">Registros totales leídos</div>
+    </div>
+    <div class="card">
+      <div class="label">Excluidos (no DARH / sin numerar)</div>
+      <div class="value" id="kpiExcluidos" style="color:var(--warn);">0</div>
+      <div class="hint">Hidrología, DOU, Fiscalización, etc.</div>
+    </div>
+    <div class="card">
+      <div class="label">Regiones con IT DARH</div>
+      <div class="value" id="kpiRegiones" style="color:var(--ok);">0</div>
+      <div class="hint">de 16 regiones</div>
+    </div>
+  </div>
+
+  <div class="two-col" id="bloquesResumen" style="display:none;">
+    <div class="section">
+      <h2>Por Tipo de Informe Técnico (materia/proceso)</h2>
+      <table>
+        <thead><tr><th>Tipo Informe</th><th style="text-align:right;">Cantidad</th></tr></thead>
+        <tbody id="tbodyTipos"></tbody>
+      </table>
+    </div>
+    <div class="section">
+      <h2>Por Código / Prefijo Técnico</h2>
+      <table>
+        <thead><tr><th>Prefijo</th><th style="text-align:right;">Cantidad</th></tr></thead>
+        <tbody id="tbodyPrefijos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="secRegiones" style="display:none;">
+    <h2>Desglose por Región (Informes Técnicos DARH)</h2>
+    <table>
+      <thead><tr><th>Región</th><th>Código</th><th style="text-align:right;">Cantidad</th></tr></thead>
+      <tbody id="tbodyRegiones"></tbody>
+    </table>
+  </div>
+
+  <div class="section" id="secDetalle" style="display:none;">
+    <h2>Detalle de Informes Técnicos DARH (filtrable)</h2>
+    <div class="filters">
+      <select id="filtroRegion"><option value="">Todas las regiones</option></select>
+      <select id="filtroTipo"><option value="">Todos los tipos</option></select>
+      <input type="text" id="filtroTexto" placeholder="Buscar N° Proc, Asunto, Originado..." />
+      <button id="btnExportar">Exportar filtrados CSV</button>
+    </div>
+    <div style="max-height: 420px; overflow: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>N° Proc.</th>
+            <th>F.Ingreso</th>
+            <th>Tipo Doc.</th>
+            <th>N° Doc</th>
+            <th>F.Doc</th>
+            <th>Origenado</th>
+            <th>Asunto</th>
+            <th>Tipo Clasificado</th>
+            <th>Prefijo</th>
+            <th>Destino</th>
+            <th>Región</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyDetalle"></tbody>
+      </table>
+    </div>
+    <p class="sub" id="contadorDetalle" style="margin-top:10px;"></p>
+  </div>
+
+  <script>
+    const RUTAS_CSV = [
+      "datos/SSD_DGA_TODAS_REGIONES_2026.csv",
+      "SSD_DGA_TODAS_REGIONES_2026.csv",
+      "SSD_DGA_TODAS_REGIONES_2026 (2).csv",
+      "datos/SSD_DGA_TODAS_REGIONES_2026 (2).csv"
+    ];
+
+    let filasValidasDARH = [];
+    let filasExcluidas = 0;
+    let totalFilas = 0;
+
+    const estadoEl = document.getElementById("estado");
+
+    function limpiar(t) {
+      return String(t ?? "")
+        .replace(/\uFFFDUBLE/g, "ÑUBLE")
+        .replace(/\uFFFD/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+    function norm(t) {
+      return limpiar(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    }
+
+    // =====================================================
+    // REGLA DARH Y EXCLUSIONES
+    // =====================================================
+    function clasificarDARH(row) {
+      const origen = norm(row["Originado"]);
+      const destino = norm(row["Destino"]);
+      const asunto = norm(row["Asunto"]);
+      const ref1 = norm(row["Referencia 1)"]);
+      const ref2 = norm(row["Referencia 2)"]);
+      const texto = `${origen} ${destino} ${asunto} ${ref1} ${ref2}`;
+
+      // 1. Excluir explícitamente unidades que NO son área de negocio DARH
+      const esNoDARH =
+        /(ORGANIZACIONES?\s+DE\s+USUARIOS|DEPARTAMENTO\s+DE\s+ORGANIZACIONES|DOU|FISCALIZACION|FISCALIA|UNIDAD\s+DE\s+HIDROLOGIA|HIDROLOGIA\s+DGA|OFICINA\s+DE\s+PARTES\s+DGA|PARTICULAR|CONSERVACION|MEDIO\s+AMBIENTE)/.test(texto);
+
+      const esUnidadDARHExplicita =
+        /(ADMINISTRACION\s+(DE\s+)?RECURSOS\s+HIDRICOS|DARH|RECURSOS\s+HIDRICOS\s+DGA)/.test(origen) ||
+        /(ADMINISTRACION\s+(DE\s+)?RECURSOS\s+HIDRICOS|DARH)/.test(destino);
+
+      if (esNoDARH && !esUnidadDARHExplicita) return false;
+
+      // 2. Debe ser DARH (por unidad explícita o por códigos técnicos DARH en Asunto/Referencia)
+      const tieneCodigoDARH =
+        /(ND-|VP-|VPC-|NR-|VV-|VT-|PT-|NC-|1602|1603|1601|1604|1605|1606|1607|1608|1609|1610)/.test(asunto) ||
+        /(ND-|VP-|VPC-|NR-|VV-|VT-|PT-|NC-)/.test(ref1 + " " + ref2);
+
+      return esUnidadDARHExplicita || tieneCodigoDARH;
+    }
+
+    // =====================================================
+    // CLASIFICAR TIPO DE INFORME TÉCNICO
+    // =====================================================
+    function clasificarTipoIT(row) {
+      const asunto = norm(row["Asunto"]);
+      if (/OTORGA|CONCESION|CONSTITUYE|APRUEBA|DERECHOS?\s+DE\s+APROVECHAMIENTO|DAA|TRANSITORIO|RIEGO|CONSUMO\s+HUMANO/.test(asunto)) {
+        return "Concesión / DAA / Otorga";
+      }
+      if (/ADMISIB|INADMIS|DENIEGA|ERROR|RECTIFICA|RECHAZA|RENUNCIA/.test(asunto)) {
+        return "Admisibilidad / Deniega / Error";
+      }
+      if (/RECEPCION\s+DE\s+OBRAS|DEFENSA\s+FLUVIAL|MDC|PUENTE|ATRAVIESO|CAUCE|OBRA/.test(asunto)) {
+        return "Obras Hidráulicas / MDC / Defensa Fluvial";
+      }
+      if (/COMPLEMENTARIO|INVESTIGACION|PRELIMINAR/.test(asunto)) {
+        return "Complementario / Investigación / Preliminar";
+      }
+      return "Otros Informes Técnicos DARH";
+    }
+
+    function obtenerPrefijo(row) {
+      const asunto = norm(row["Asunto"]);
+      const m = asunto.match(/([A-Z]{2,4})-/);
+      if (m) return m[1];
+      if (/1602|1603|1601/.test(asunto)) return "CÓDIGO REGIONAL (S/PREFIJO)";
+      return "SIN PREFIJO";
+    }
+
+    // =====================================================
+    // PROCESAR CSV
+    // =====================================================
+    function procesarDatos(data) {
+      totalFilas = data.length;
+      filasValidasDARH = [];
+      filasExcluidas = 0;
+
+      for (const raw of data) {
+        const row = {};
+        for (const k of Object.keys(raw)) {
+          row[limpiar(k)] = limpiar(raw[k]);
+        }
+
+        const tipoDoc = norm(row["Tipo Doc."]);
+        const nDoc = parseInt(String(row["N° Doc"] || "").replace(/\D/g, ""), 10);
+        const estadoFecha = norm(row["Estado Fecha"]);
+
+        const esInformeTecnico = tipoDoc === "INFORME TECNICO";
+        const esNumerado = !isNaN(nDoc) && nDoc > 0;
+        const esAnio2026 = estadoFecha === "VALIDO_2026" || /\/2026$/.test(row["F.Doc"] || "") || /\/2026$/.test(row["F.Ingreso"] || "");
+
+        if (!esInformeTecnico || !esNumerado || !esAnio2026) {
+          filasExcluidas++;
+          continue;
+        }
+
+        if (!clasificarDARH(row)) {
+          filasExcluidas++;
+          continue;
+        }
+
+        filasValidasDARH.push({
+          ...row,
+          _tipoIT: clasificarTipoIT(row),
+          _prefijo: obtenerPrefijo(row)
+        });
+      }
+
+      renderizar();
+    }
+
+    // =====================================================
+    // RENDERIZAR
+    // =====================================================
+    function renderizar() {
+      document.getElementById("kpis").style.display = "grid";
+      document.getElementById("bloquesResumen").style.display = "grid";
+      document.getElementById("secRegiones").style.display = "block";
+      document.getElementById("secDetalle").style.display = "block";
+
+      document.getElementById("kpiTotal").textContent = filasValidasDARH.length.toLocaleString("es-CL");
+      document.getElementById("kpiFilas").textContent = totalFilas.toLocaleString("es-CL");
+      document.getElementById("kpiExcluidos").textContent = filasExcluidas.toLocaleString("es-CL");
+
+      const regionesUnicas = new Set(filasValidasDARH.map(r => r["Codigo Region SSD"] || r["Region SSD"]));
+      document.getElementById("kpiRegiones").textContent = regionesUnicas.size;
+
+      // Por tipo
+      const porTipo = {};
+      filasValidasDARH.forEach(r => porTipo[r._tipoIT] = (porTipo[r._tipoIT] || 0) + 1);
+      document.getElementById("tbodyTipos").innerHTML = Object.entries(porTipo)
+        .sort((a,b) => b[1]-a[1])
+        .map(([k,v]) => `<tr><td>${k}</td><td style="text-align:right;font-weight:700;">${v}</td></tr>`)
+        .join("");
+
+      // Por prefijo
+      const porPrefijo = {};
+      filasValidasDARH.forEach(r => porPrefijo[r._prefijo] = (porPrefijo[r._prefijo] || 0) + 1);
+      document.getElementById("tbodyPrefijos").innerHTML = Object.entries(porPrefijo)
+        .sort((a,b) => b[1]-a[1])
+        .map(([k,v]) => `<tr><td>${k}</td><td style="text-align:right;font-weight:700;">${v}</td></tr>`)
+        .join("");
+
+      // Por región
+      const porRegion = {};
+      filasValidasDARH.forEach(r => {
+        const reg = r["Region SSD"] || "Sin región";
+        const cod = r["Codigo Region SSD"] || "";
+        if (!porRegion[reg]) porRegion[reg] = { cod, count: 0 };
+        porRegion[reg].count++;
+      });
+      document.getElementById("tbodyRegiones").innerHTML = Object.entries(porRegion)
+        .sort((a,b) => b[1].count - a[1].count)
+        .map(([reg, obj]) => `<tr><td>${reg}</td><td>${obj.cod}</td><td style="text-align:right;font-weight:700;">${obj.count}</td></tr>`)
+        .join("");
+
+      // Filtros
+      const selRegion = document.getElementById("filtroRegion");
+      selRegion.innerHTML = `<option value="">Todas las regiones</option>` +
+        [...new Set(filasValidasDARH.map(r => r["Region SSD"]))].sort().map(r => `<option value="${r}">${r}</option>`).join("");
+
+      const selTipo = document.getElementById("filtroTipo");
+      selTipo.innerHTML = `<option value="">Todos los tipos</option>` +
+        [...new Set(filasValidasDARH.map(r => r._tipoIT))].sort().map(t => `<option value="${t}">${t}</option>`).join("");
+
+      pintarDetalle();
+    }
+
+    function pintarDetalle() {
+      const fRegion = document.getElementById("filtroRegion").value;
+      const fTipo = document.getElementById("filtroTipo").value;
+      const fTexto = norm(document.getElementById("filtroTexto").value);
+
+      const filtrados = filasValidasDARH.filter(r => {
+        if (fRegion && r["Region SSD"] !== fRegion) return false;
+        if (fTipo && r._tipoIT !== fTipo) return false;
+        if (fTexto) {
+          const todo = norm(`${r["N° Proc."]} ${r["Asunto"]} ${r["Originado"]} ${r["Destino"]} ${r["N° Doc"]}`);
+          if (!todo.includes(fTexto)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("tbodyDetalle").innerHTML = filtrados.map(r => `
+        <tr>
+          <td>${r["N° Proc."]}</td>
+          <td>${r["F.Ingreso"]}</td>
+          <td>${r["Tipo Doc."]}</td>
+          <td>${r["N° Doc"]}</td>
+          <td>${r["F.Doc"]}</td>
+          <td>${r["Originado"]}</td>
+          <td>${r["Asunto"]}</td>
+          <td>${r._tipoIT}</td>
+          <td>${r._prefijo}</td>
+          <td>${r["Destino"]}</td>
+          <td>${r["Region SSD"]}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("contadorDetalle").textContent = `Mostrando ${filtrados.length} de ${filasValidasDARH.length} informes técnicos DARH.`;
+    }
+
+    document.getElementById("filtroRegion").addEventListener("change", pintarDetalle);
+    document.getElementById("filtroTipo").addEventListener("change", pintarDetalle);
+    document.getElementById("filtroTexto").addEventListener("input", pintarDetalle);
+
+    document.getElementById("btnExportar").addEventListener("click", () => {
+      const fRegion = document.getElementById("filtroRegion").value;
+      const fTipo = document.getElementById("filtroTipo").value;
+      const fTexto = norm(document.getElementById("filtroTexto").value);
+
+      const filtrados = filasValidasDARH.filter(r => {
+        if (fRegion && r["Region SSD"] !== fRegion) return false;
+        if (fTipo && r._tipoIT !== fTipo) return false;
+        if (fTexto) {
+          const todo = norm(`${r["N° Proc."]} ${r["Asunto"]} ${r["Originado"]} ${r["Destino"]} ${r["N° Doc"]}`);
+          if (!todo.includes(fTexto)) return false;
+        }
+        return true;
+      });
+
+      const cols = ["N° Proc.","F.Ingreso","Tipo Doc.","N° Doc","F.Doc","Originado","Asunto","_tipoIT","_prefijo","Destino","Region SSD","Codigo Region SSD"];
+      const csv = "\uFEFF" + [
+        cols.join(";"),
+        ...filtrados.map(r => cols.map(c => `"${String(r[c] ?? "").replace(/"/g,'""')}"`).join(";"))
+      ].join("\r\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "R3_Informes_Tecnicos_DARH_2026.csv";
+      a.click();
+    });
+
+    // =====================================================
+    // CARGA AUTOMÁTICA DEL CSV
+    // =====================================================
+    async function cargarCSV() {
+      for (const ruta of RUTAS_CSV) {
+        try {
+          estadoEl.textContent = `Intentando cargar ${ruta}...`;
+          const resp = await fetch(ruta);
+          if (!resp.ok) continue;
+          const texto = await resp.text();
+          Papa.parse(texto, {
+            header: true,
+            delimiter: ";",
+            skipEmptyLines: true,
+            complete: res => {
+              estadoEl.textContent = `Planilla cargada: ${ruta} (${res.data.length} filas)`;
+              procesarDatos(res.data);
+            }
+          });
+          return;
+        } catch (e) {}
+      }
+      estadoEl.textContent = "No se encontró automáticamente el CSV en el repo. Sube el archivo manualmente:";
+      document.getElementById("barraCarga").style.display = "flex";
+    }
+
+    document.getElementById("fileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        Papa.parse(ev.target.result, {
+          header: true,
+          delimiter: ";",
+          skipEmptyLines: true,
+          complete: res => {
+            estadoEl.textContent = `Planilla cargada manualmente (${res.data.length} filas)`;
+            procesarDatos(res.data);
+          }
+        });
+      };
+      reader.readAsText(file, "UTF-8");
+    });
+
+    cargarCSV();
+  </script>
+</body>
+</html>
