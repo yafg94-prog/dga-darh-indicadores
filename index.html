@@ -40,6 +40,15 @@
         .mini-stat p { font-size: 16px; margin: 0; font-weight: bold; color: #003366; }
         .scroll-box { max-height: 280px; overflow: auto; }
         .tabla-regiones th, .tabla-regiones td { padding: 6px 5px; font-size: 11px; }
+
+        /* Estilos nuevos para R6 */
+        .r6-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 15px; background: #f8f9fa; padding: 10px 14px; border-radius: 8px; border: 1px solid #e3e8ee; }
+        .r6-toolbar label { font-size: 13px; font-weight: 600; color: #003366; }
+        .r6-toolbar select { padding: 7px 12px; border-radius: 6px; border: 1px solid #b8c4d0; font-size: 13px; background: #fff; color: #333; min-width: 240px; }
+        .r6-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 15px; margin-bottom: 15px; }
+        @media (max-width: 900px) { .r6-charts { grid-template-columns: 1fr; } }
+        .r6-chart-box { background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 12px; }
+        .r6-chart-box h4 { margin: 0 0 10px 0; text-align: center; color: #003366; font-size: 14px; }
     </style>
 </head>
 <body>
@@ -161,13 +170,57 @@
             </div>
         </div>
 
-        <!-- SECCIÓN R6 -->
+        <!-- ==========================================
+             SECCIÓN R6 MEJORADA: SOLO RESUELTOS (APROBADO / DENEGADO / DESISTIDO)
+             ========================================== -->
         <div class="card" style="border-top-color: #9b59b6;">
             <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
-            <p class="desc">Histórico completo de expedientes que ya terminaron su tramitación.</p>
-            <div class="grid" style="grid-template-columns: 1fr 1fr;">
-                <div><canvas id="grafico_r6_anio"></canvas></div>
-                <div><canvas id="grafico_r6_tipo"></canvas></div>
+            <p class="desc">Histórico completo de expedientes que terminaron su tramitación (solo Resueltos: Aprobados, Denegados o Desistidos).</p>
+
+            <div class="r6-toolbar">
+                <div>
+                    <label for="r6_filtro_region">Filtrar por Región:</label>
+                    <select id="r6_filtro_region">
+                        <option value="TODAS">Todas las regiones</option>
+                    </select>
+                </div>
+                <div style="font-size:12px; color:#555;">
+                    Solo considera expedientes con estado final <strong>Aprobado / Denegado / Desistido</strong> y fecha de resolución.
+                </div>
+            </div>
+
+            <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 10px;">
+                <div class="stat" style="border-left-color: #9b59b6;"><h3>Total Resueltos</h3><p id="r6_total_resueltos">0</p></div>
+                <div class="stat" style="border-left-color: #27ae60;"><h3>Aprobados</h3><p id="r6_aprobados" style="color:#27ae60;">0</p></div>
+                <div class="stat" style="border-left-color: #e74c3c;"><h3>Denegados</h3><p id="r6_denegados" style="color:#e74c3c;">0</p></div>
+                <div class="stat" style="border-left-color: #f39c12;"><h3>Desistidos</h3><p id="r6_desistidos" style="color:#f39c12;">0</p></div>
+            </div>
+
+            <div class="r6-charts">
+                <div class="r6-chart-box">
+                    <h4>Resueltos por Año (Aprobado / Denegado / Desistido)</h4>
+                    <canvas id="grafico_r6_anio" height="220"></canvas>
+                </div>
+                <div class="r6-chart-box">
+                    <h4>Resueltos por Tipo</h4>
+                    <canvas id="grafico_r6_tipo" height="220"></canvas>
+                </div>
+            </div>
+
+            <div class="title-sec">Detalle de Resueltos por Año</div>
+            <div class="scroll-box">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Año</th>
+                            <th>Aprobados</th>
+                            <th>Denegados</th>
+                            <th>Desistidos</th>
+                            <th>Total Resueltos</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_r6_anios"></tbody>
+                </table>
             </div>
         </div>
 
@@ -231,6 +284,247 @@
     </div>
 
     <script src="app.js"></script>
+
+    <!-- =========================================================
+         MOTOR R6: SOLO RESUELTOS (APROBADO / DENEGADO / DESISTIDO)
+         ========================================================= -->
+    <script>
+    (function () {
+        let DATA_R6 = [];
+        let chartR6Anio = null;
+        let chartR6Tipo = null;
+
+        function limpiar(t) {
+            return String(t ?? "").replace(/\s+/g, " ").trim();
+        }
+
+        function norm(t) {
+            return limpiar(t)
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toUpperCase();
+        }
+
+        function obtenerProp(obj, posibles) {
+            const claves = Object.keys(obj || {});
+            for (const p of posibles) {
+                const pn = norm(p);
+                const k = claves.find(c => norm(c) === pn || norm(c).includes(pn));
+                if (k !== undefined) return obj[k];
+            }
+            return "";
+        }
+
+        function clasificarResultadoResuelto(estadoTxt) {
+            const e = norm(estadoTxt);
+            if (!e) return null;
+
+            // Excluir explícitamente pendientes / en trámite / intermedios
+            if (/PENDIENTE|EN\s+TRAMITE|TRAMITACION|ASIGNAD|RECIBID|INGRESAD|EN\s+PROCESO|ABIERT|SIN\s+RESOL|EN\s+REVISION|OBSERVAD|SUBSAN/.test(e)) {
+                return null;
+            }
+
+            if (/APROBAD|ACOGID|FAVORABLE|OTORGAD|CONCEDID/.test(e)) return "APROBADO";
+            if (/DENEGAD|RECHAZAD|DESFAVORABLE|INADMISIB|NEGAD/.test(e)) return "DENEGADO";
+            if (/DESISTID|DESISTIMIENTO|ABANDON/.test(e)) return "DESISTIDO";
+
+            // Si solo dice RESUELTO genérico sin detalle, lo mapeamos a APROBADO o DESCONOCIDO_RESUELTO
+            if (/RESUELT|TERMINAD|FINALIZAD|CERRAD/.test(e)) return "RESUELTO";
+
+            return null;
+        }
+
+        function extraerAnioResolucion(exp) {
+            const fechaTxt = limpiar(
+                obtenerProp(exp, [
+                    "fecha_resolucion", "fecha_resuelto", "fecha_termino",
+                    "fecha_dictamen", "fecha_resol", "fecha_fin", "fecha_cierre",
+                    "fecha", "F.Doc", "F.Ingreso"
+                ])
+            );
+            if (fechaTxt) {
+                const m = fechaTxt.match(/(19|20)\d{2}/);
+                if (m) return Number(m[0]);
+                const d = new Date(fechaTxt);
+                if (!isNaN(d.getFullYear()) && d.getFullYear() > 1900) return d.getFullYear();
+            }
+            const anioDirecto = parseInt(obtenerProp(exp, ["anio", "año", "year", "periodo"]), 10);
+            if (!isNaN(anioDirecto) && anioDirecto > 1900) return anioDirecto;
+
+            return null;
+        }
+
+        function extraerTipo(exp) {
+            const txt = norm(
+                obtenerProp(exp, [
+                    "tipo", "codigo", "cod", "tipo_expediente", "tipo_proceso",
+                    "num_proceso", "nro_proceso", "proceso", "materia", "asunto", "clasificacion"
+                ])
+            );
+            const m = txt.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD)\b/);
+            if (m) return m[1];
+            return "OTROS";
+        }
+
+        function extraerRegion(exp) {
+            return limpiar(
+                obtenerProp(exp, [
+                    "region", "región", "region_ssd", "nom_region", "nombre_region",
+                    "region_nombre", "cod_region", "zona"
+                ])
+            ) || "SIN REGIÓN";
+        }
+
+        function inicializarSelectRegiones() {
+            const sel = document.getElementById("r6_filtro_region");
+            if (!sel) return;
+
+            const regiones = [...new Set(DATA_R6.map(d => extraerRegion(d).toUpperCase()))]
+                .filter(r => r && r !== "SIN REGIÓN")
+                .sort();
+
+            sel.innerHTML = `<option value="TODAS">Todas las regiones</option>` +
+                regiones.map(r => `<option value="${r}">${r}</option>`).join("");
+        }
+
+        function renderR6() {
+            const sel = document.getElementById("r6_filtro_region");
+            const regionFiltro = sel ? sel.value : "TODAS";
+
+            const resueltos = [];
+
+            for (const exp of DATA_R6) {
+                // Verificar estado resuelto
+                const estadoTxt = obtenerProp(exp, [
+                    "estado", "situacion", "estado_expediente", "resultado", "estado_final", "estado_tramite"
+                ]);
+                const resultado = clasificarResultadoResuelto(estadoTxt);
+                if (!resultado) continue; // No resuelto o pendiente -> se omite
+
+                const region = extraerRegion(exp).toUpperCase();
+                if (regionFiltro !== "TODAS" && region !== regionFiltro) continue;
+
+                const anio = extraerAnioResolucion(exp);
+                if (!anio) continue;
+
+                const tipo = extraerTipo(exp);
+
+                resueltos.push({
+                    anio,
+                    region,
+                    tipo,
+                    resultado
+                });
+            }
+
+            const total = resueltos.length;
+            const aprobados = resueltos.filter(r => r.resultado === "APROBADO" || r.resultado === "RESUELTO").length;
+            const denegados = resueltos.filter(r => r.resultado === "DENEGADO").length;
+            const desistidos = resueltos.filter(r => r.resultado === "DESISTIDO").length;
+
+            document.getElementById("r6_total_resueltos").textContent = total.toLocaleString("es-CL");
+            document.getElementById("r6_aprobados").textContent = aprobados.toLocaleString("es-CL");
+            document.getElementById("r6_denegados").textContent = denegados.toLocaleString("es-CL");
+            document.getElementById("r6_desistidos").textContent = desistidos.toLocaleString("es-CL");
+
+            // Agrupar por año
+            const porAnio = {};
+            for (const r of resueltos) {
+                if (!porAnio[r.anio]) porAnio[r.anio] = { aprobados: 0, denegados: 0, desistidos: 0, total: 0 };
+                porAnio[r.anio].total++;
+                if (r.resultado === "APROBADO" || r.resultado === "RESUELTO") porAnio[r.anio].aprobados++;
+                else if (r.resultado === "DENEGADO") porAnio[r.anio].denegados++;
+                else if (r.resultado === "DESISTIDO") porAnio[r.anio].desistidos++;
+            }
+
+            const aniosOrdenados = Object.keys(porAnio).map(Number).sort((a, b) => a - b);
+
+            // Tabla por año
+            const tbodyAnios = document.getElementById("tbody_r6_anios");
+            if (tbodyAnios) {
+                tbodyAnios.innerHTML = aniosOrdenados.map(a => {
+                    const d = porAnio[a];
+                    return `
+                        <tr>
+                            <td><strong>${a}</strong></td>
+                            <td>${d.aprobados}</td>
+                            <td>${d.denegados}</td>
+                            <td>${d.desistidos}</td>
+                            <td><strong>${d.total}</strong></td>
+                        </tr>
+                    `;
+                }).join("") || `<tr><td colspan="5">Sin registros resueltos</td></tr>`;
+            }
+
+            // Agrupar por tipo
+            const porTipo = {};
+            for (const r of resueltos) {
+                porTipo[r.tipo] = (porTipo[r.tipo] || 0) + 1;
+            }
+            const tiposOrdenados = Object.entries(porTipo).sort((a, b) => b[1] - a[1]);
+
+            // Gráfico 1: Por Año
+            const ctxAnio = document.getElementById("grafico_r6_anio");
+            if (ctxAnio && window.Chart) {
+                if (chartR6Anio) chartR6Anio.destroy();
+                chartR6Anio = new Chart(ctxAnio, {
+                    type: "bar",
+                    data: {
+                        labels: aniosOrdenados.map(String),
+                        datasets: [
+                            { label: "Aprobados", data: aniosOrdenados.map(a => porAnio[a].aprobados), backgroundColor: "#27ae60" },
+                            { label: "Denegados", data: aniosOrdenados.map(a => porAnio[a].denegados), backgroundColor: "#e74c3c" },
+                            { label: "Desistidos", data: aniosOrdenados.map(a => porAnio[a].desistidos), backgroundColor: "#f39c12" }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: "top" } },
+                        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+                    }
+                });
+            }
+
+            // Gráfico 2: Por Tipo (dona)
+            const ctxTipo = document.getElementById("grafico_r6_tipo");
+            if (ctxTipo && window.Chart) {
+                if (chartR6Tipo) chartR6Tipo.destroy();
+                chartR6Tipo = new Chart(ctxTipo, {
+                    type: "doughnut",
+                    data: {
+                        labels: tiposOrdenados.map(([t]) => t),
+                        datasets: [{
+                            data: tiposOrdenados.map(([, v]) => v),
+                            backgroundColor: [
+                                "#1abc9c", "#2ecc71", "#3498db", "#9b59b6",
+                                "#34495e", "#16a085", "#27ae60", "#e67e22",
+                                "#e74c3c", "#f1c40f", "#7f8c8d"
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: "top" } }
+                    }
+                });
+            }
+        }
+
+        // API global para conectar desde app.js
+        window.renderR6Resueltos = function (dataset) {
+            if (!Array.isArray(dataset)) return;
+            DATA_R6 = dataset;
+            inicializarSelectRegiones();
+            renderR6();
+        };
+
+        // Listener del desplegable de región
+        document.addEventListener("DOMContentLoaded", function () {
+            const sel = document.getElementById("r6_filtro_region");
+            if (sel) sel.addEventListener("change", renderR6);
+        });
+    })();
+    </script>
 
     <!-- PROCESAMIENTO R3 SSD -->
     <script>
@@ -301,7 +595,6 @@
                         if (fila.length > 1 || fila[0] !== "") filas.push(fila);
                         fila = [];
                     } else if (ch === "\r") {
-                        // ignorar
                     } else {
                         campo += ch;
                     }
@@ -329,12 +622,10 @@
             return data;
         }
 
-        // Filtro interno y silencioso (no se muestra ni contabiliza en pantalla)
         function esExcluidoNoDARH(row) {
             const origen = norm(row["ORIGINADO"] || row["ORIGEN"] || "");
             const destino = norm(row["DESTINO"] || "");
             const asunto = norm(row["ASUNTO"] || "");
-
             const todo = origen + " " + destino + " " + asunto;
 
             if (/HIDROLOGIA|HIDROMETRICA/.test(todo)) return true;
@@ -345,15 +636,12 @@
             return false;
         }
 
-        // Código SOLO desde Asunto (columna L)
         function obtenerCodigoDesdeAsunto(asunto) {
             const a = norm(asunto);
             const m = a.match(/\b(VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\s*[-_]?\s*\d/);
             if (m) return m[1];
-
             const m2 = a.match(/\b(VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\b/);
             if (m2) return m2[1];
-
             return "INDETERMINADO";
         }
 
@@ -413,7 +701,6 @@
                     /2026/.test(fDoc) ||
                     /2026/.test(fIngreso);
 
-                // Filtro interno silencioso
                 if (!esInforme || !esNumerado || !es2026 || esExcluidoNoDARH(row)) {
                     continue;
                 }
@@ -443,7 +730,6 @@
             setTimeout(aplicarTotalR3, 800);
             setTimeout(aplicarTotalR3, 2000);
 
-            // Mini tarjetas por código
             CODIGOS.forEach(c => {
                 const el = document.getElementById("r3_c_" + c);
                 if (el) el.textContent = (conteoCodigo[c] || 0).toLocaleString("es-CL");
@@ -451,7 +737,6 @@
             const elIndet = document.getElementById("r3_c_INDETERMINADO");
             if (elIndet) elIndet.textContent = (conteoCodigo["INDETERMINADO"] || 0).toLocaleString("es-CL");
 
-            // Resumen textual (sin mencionar excluidos)
             const resumenEl = document.getElementById("r3_resumen_ssd");
             if (resumenEl) {
                 const partesMateria = Object.entries(conteoMateria)
@@ -466,7 +751,6 @@
                 resumenEl.style.display = "block";
             }
 
-            // Tabla por región
             const tbodyReg = document.getElementById("r3_tbody_regiones");
             if (tbodyReg) {
                 const filas = Object.entries(porRegion)
@@ -547,7 +831,6 @@
                         return;
                     }
                 } catch (e) {
-                    // probar siguiente ruta
                 }
             }
 
@@ -558,7 +841,6 @@
             }
         }
 
-        // Mantener R3 superior alineado aunque app.js lo sobrescriba
         const r3El = document.getElementById("r3_informes");
         if (r3El && window.MutationObserver) {
             const obs = new MutationObserver(function () {
