@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>Dashboard Reportes DARH - Data Lake</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <style>
         body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; margin: 0; padding: 20px; color: #333; }
         .container { max-width: 1200px; margin: auto; }
@@ -33,6 +34,12 @@
         .desglose strong { color: #003366; }
         
         .title-sec { margin-top: 25px; font-size: 15px; color: #003366; font-weight: bold; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-bottom: 10px;}
+
+        .mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .mini-stat { text-align: center; background: #f8f9fa; padding: 8px 5px; border-radius: 6px; border-left: 3px solid #003366; }
+        .mini-stat h4 { margin: 0 0 4px 0; color: #666; font-size: 10px; text-transform: uppercase; }
+        .mini-stat p { font-size: 16px; margin: 0; font-weight: bold; color: #003366; }
+        .scroll-box { max-height: 260px; overflow-y: auto; }
     </style>
 </head>
 <body>
@@ -105,37 +112,50 @@
 
             <div class="card" style="border-top-color: #e67e22;">
                 <h2>R3 y R4: Informes y Resoluciones</h2>
-                <div class="formula-box"><strong>Lógica:</strong> Documentos emitidos y dictados durante el año 2026.</div>
+                <div class="formula-box">
+                    <strong>R3 (SSD):</strong> Informes Técnicos emitidos y numerados (N° Doc &gt; 0) en año 2026 por el área de negocio <strong>DARH</strong> (excluye Hidrología, Organizaciones de Usuarios, Fiscalización y Particulares).
+                </div>
                 <div class="grid">
-                    <div class="stat"><h3>R3: Informes Técnicos</h3><p id="r3_informes">0</p></div>
+                    <div class="stat"><h3>R3: Informes Técnicos (DARH)</h3><p id="r3_informes">0</p></div>
                     <div class="stat"><h3>R4: Resoluciones Dictadas</h3><p id="r4_resoluciones">0</p></div>
                 </div>
 
-                <!-- ==========================================
-                     ACCESO AL PRODUCTO R3: INFORME TÉCNICO DARH
-                     ========================================== -->
-                <details style="margin-top:15px; background:#f8f9fa; border:1px solid #dcdcdc; border-radius:8px; padding:12px;">
-                    <summary style="cursor:pointer; font-weight:bold; color:#003366; font-size:14px;">
-                        📊 R3: N° de Informes Técnicos generados en el año 2026 (DARH) — Clic para desplegar
-                    </summary>
+                <div class="title-sec">Desglose R3 por Código (ND, VT, VPC, VP, VC, etc.)</div>
+                <div class="mini-grid" id="r3_codigos_grid">
+                    <div class="mini-stat"><h4>ND</h4><p id="r3_c_ND">0</p></div>
+                    <div class="mini-stat"><h4>VT</h4><p id="r3_c_VT">0</p></div>
+                    <div class="mini-stat"><h4>VPC</h4><p id="r3_c_VPC">0</p></div>
+                    <div class="mini-stat"><h4>VP</h4><p id="r3_c_VP">0</p></div>
+                    <div class="mini-stat"><h4>VC</h4><p id="r3_c_VC">0</p></div>
+                    <div class="mini-stat"><h4>NR</h4><p id="r3_c_NR">0</p></div>
+                    <div class="mini-stat"><h4>VV</h4><p id="r3_c_VV">0</p></div>
+                    <div class="mini-stat"><h4>VF</h4><p id="r3_c_VF">0</p></div>
+                    <div class="mini-stat"><h4>NC</h4><p id="r3_c_NC">0</p></div>
+                    <div class="mini-stat"><h4>VFEI</h4><p id="r3_c_VFEI">0</p></div>
+                    <div class="mini-stat"><h4>PT</h4><p id="r3_c_PT">0</p></div>
+                    <div class="mini-stat"><h4>Otros</h4><p id="r3_c_OTROS">0</p></div>
+                </div>
 
-                    <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                        <a href="r3-informes-darh.html" target="_blank"
-                           style="display:inline-block; background:#003366; color:#fff; padding:10px 16px; border-radius:6px; text-decoration:none; font-weight:600; font-size:13px;">
-                            🔗 Abrir Dashboard R3 en pestaña nueva
-                        </a>
-                        <span style="font-size:12px; color:#666;">
-                            O revisa la vista incrustada aquí abajo (solo Informes Técnicos DARH).
-                        </span>
-                    </div>
+                <div class="desglose" id="r3_desglose_ssd">Cargando planilla SSD_DGA_TODAS_REGIONES_2026.csv...</div>
 
-                    <div style="margin-top:12px;">
-                        <iframe src="r3-informes-darh.html"
-                                title="R3 Informes Técnicos DARH 2026"
-                                style="width:100%; height:850px; border:1px solid #ccc; border-radius:8px; background:#fff;">
-                        </iframe>
-                    </div>
-                </details>
+                <div class="title-sec">Informes Técnicos DARH por Región</div>
+                <div class="scroll-box">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Región</th>
+                                <th>ND</th>
+                                <th>VT</th>
+                                <th>VPC</th>
+                                <th>VP</th>
+                                <th>VC</th>
+                                <th>Otros</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="r3_tbody_regiones"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -212,22 +232,218 @@
         </div>
 
     </div>
+
     <script src="app.js"></script>
 
-    <!-- ==========================================
-         Sincroniza el R3 superior con el total DARH
-         calculado dentro de r3-informes-darh.html
-         ========================================== -->
+    <!-- =========================================================
+         PROCESAMIENTO DIRECTO DE R3 DESDE SSD_DGA_TODAS_REGIONES_2026.csv
+         ========================================================= -->
     <script>
-        window.addEventListener("message", function(event) {
-            if (event.data && event.data.type === "R3_DARH_TOTAL") {
-                const total = Number(event.data.total || 0);
-                const el = document.getElementById("r3_informes");
-                if (el) {
-                    el.textContent = total.toLocaleString("es-CL");
+    (function () {
+        const RUTAS_CSV = [
+            "SSD_DGA_TODAS_REGIONES_2026.csv",
+            "datos/SSD_DGA_TODAS_REGIONES_2026.csv"
+        ];
+
+        const CODIGOS = ["ND", "VT", "VPC", "VP", "VC", "NR", "VV", "VF", "NC", "VFEI", "PT"];
+
+        function limpiar(t) {
+            return String(t ?? "")
+                .replace(/^\uFEFF/, "")
+                .replace(/\uFFFDUBLE/g, "ÑUBLE")
+                .replace(/\uFFFDInt/g, "°Int")
+                .replace(/\uFFFD/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function norm(t) {
+            return limpiar(t)
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toUpperCase();
+        }
+
+        // Regla DARH: excluye Hidrología, Organizaciones de Usuarios, Fiscalización, Particulares, Oficina de Partes / Conservación
+        function esDARH(row) {
+            const origen = norm(row["Originado"]);
+            const destino = norm(row["Destino"]);
+            const asunto = norm(row["Asunto"]);
+            const ref = norm((row["Referencia 1)"] || "") + " " + (row["Referencia 2)"] || "");
+
+            // Exclusiones explícitas
+            if (/HIDROLOGIA|HIDROMETRICA/.test(origen + " " + asunto)) return false;
+            if (/ORGANIZACIONES?\s+DE\s+USUARIOS|DEPARTAMENTO\s+DE\s+ORGANIZACIONES/.test(origen + " " + destino)) return false;
+            if (/FISCALIZACION|FISCALIA/.test(origen + " " + destino)) return false;
+            if (/PARTICULAR|CONSERVACION|MEDIO\s+AMBIENTE/.test(origen)) return false;
+
+            const esDARHExplicito =
+                /ADMINISTRACION\s+(DE\s+)?RECURSOS\s+HIDRICOS|RECURSOS\s+HIDRICOS\s+DGA|DARH/.test(origen + " " + destino);
+
+            const tieneCodigoDARH =
+                /\b(?:VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\s*-/.test(asunto + " " + ref) ||
+                /-(?:160[1-9]|080[1-9])-/.test(asunto + " " + ref);
+
+            return esDARHExplicito || tieneCodigoDARH;
+        }
+
+        function obtenerCodigo(row) {
+            const texto = norm((row["Asunto"] || "") + " " + (row["Referencia 1)"] || "") + " " + (row["Referencia 2)"] || "");
+            // Orden importante: VFEI y VPC antes que VF, VP, VC
+            const m = texto.match(/\b(VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\s*-/);
+            if (m) return m[1];
+            return "OTROS";
+        }
+
+        function clasificarMateria(row) {
+            const a = norm(row["Asunto"]);
+            if (/OTORGA|CONCESION|CONSTITUYE|APRUEBA|DERECHOS?\s+DE\s+APROVECHAMIENTO|DAA|TRANSITORIO|RIEGO|CONSUMO\s+HUMANO/.test(a)) {
+                return "Concesión / DAA / Otorga";
+            }
+            if (/ADMISIB|INADMIS|DENIEGA|ERROR|RECTIFICA|RECHAZA|RENUNCIA/.test(a)) {
+                return "Admisibilidad / Deniega / Error";
+            }
+            if (/RECEPCION\s+DE\s+OBRAS|DEFENSA\s+FLUVIAL|MDC|PUENTE|ATRAVIESO|CAUCE|OBRA/.test(a)) {
+                return "Obras Hidráulicas / MDC / Defensa Fluvial";
+            }
+            if (/COMPLEMENTARIO|INVESTIGACION|PRELIMINAR/.test(a)) {
+                return "Complementario / Investigación / Preliminar";
+            }
+            return "Otros Informes Técnicos DARH";
+        }
+
+        function actualizarR3DOM(data) {
+            let totalFilas = data.length;
+            let totalDARH = 0;
+            let excluidos = 0;
+
+            const conteoCodigo = {};
+            CODIGOS.forEach(c => conteoCodigo[c] = 0);
+            conteoCodigo["OTROS"] = 0;
+
+            const conteoMateria = {};
+            const porRegion = {};
+
+            for (const raw of data) {
+                const row = {};
+                for (const k of Object.keys(raw)) {
+                    row[limpiar(k)] = limpiar(raw[k]);
+                }
+
+                const tipoDoc = norm(row["Tipo Doc."]);
+                const nDoc = parseInt(String(row["N° Doc"] || "").replace(/\D/g, ""), 10);
+                const estadoFecha = norm(row["Estado Fecha"]);
+                const fDoc = row["F.Doc"] || "";
+                const fIngreso = row["F.Ingreso"] || "";
+
+                const esInforme = tipoDoc === "INFORME TECNICO";
+                const esNumerado = !isNaN(nDoc) && nDoc > 0;
+                const es2026 = estadoFecha === "VALIDO_2026" || /\/2026$/.test(fDoc) || /\/2026$/.test(fIngreso);
+
+                if (!esInforme || !esNumerado || !es2026 || !esDARH(row)) {
+                    excluidos++;
+                    continue;
+                }
+
+                totalDARH++;
+                const cod = obtenerCodigo(row);
+                conteoCodigo[cod] = (conteoCodigo[cod] || 0) + 1;
+
+                const mat = clasificarMateria(row);
+                conteoMateria[mat] = (conteoMateria[mat] || 0) + 1;
+
+                const reg = row["Region SSD"] || "Sin región";
+                if (!porRegion[reg]) {
+                    porRegion[reg] = { total: 0, ND: 0, VT: 0, VPC: 0, VP: 0, VC: 0, OTROS: 0 };
+                }
+                porRegion[reg].total++;
+                if (["ND", "VT", "VPC", "VP", "VC"].includes(cod)) {
+                    porRegion[reg][cod]++;
+                } else {
+                    porRegion[reg].OTROS++;
                 }
             }
-        });
+
+            // Actualizar recuadro R3 principal
+            const elR3 = document.getElementById("r3_informes");
+            if (elR3) elR3.textContent = totalDARH.toLocaleString("es-CL");
+
+            // Actualizar tarjetas por código
+            CODIGOS.forEach(c => {
+                const el = document.getElementById("r3_c_" + c);
+                if (el) el.textContent = (conteoCodigo[c] || 0).toLocaleString("es-CL");
+            });
+            const elOtros = document.getElementById("r3_c_OTROS");
+            if (elOtros) elOtros.textContent = (conteoCodigo["OTROS"] || 0).toLocaleString("es-CL");
+
+            // Desglose textual
+            const desgloseEl = document.getElementById("r3_desglose_ssd");
+            if (desgloseEl) {
+                const partesMateria = Object.entries(conteoMateria)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([k, v]) => `<strong>${k}:</strong> ${v}`)
+                    .join(" | ");
+
+                desgloseEl.innerHTML = `
+                    <strong>Total Informes Técnicos DARH 2026 (numerados):</strong> ${totalDARH.toLocaleString("es-CL")} 
+                    &nbsp;|&nbsp; <strong>Filas leídas:</strong> ${totalFilas.toLocaleString("es-CL")} 
+                    &nbsp;|&nbsp; <strong>Excluidos (no DARH / sin N° / fuera 2026):</strong> ${excluidos.toLocaleString("es-CL")}<br>
+                    <span style="display:inline-block; margin-top:5px;"><strong>Por materia:</strong> ${partesMateria || "Sin datos"}</span>
+                `;
+            }
+
+            // Tabla por región
+            const tbodyReg = document.getElementById("r3_tbody_regiones");
+            if (tbodyReg) {
+                const filasReg = Object.entries(porRegion)
+                    .sort((a, b) => b[1].total - a[1].total)
+                    .map(([reg, o]) => `
+                        <tr>
+                            <td style="text-align:left;">${reg}</td>
+                            <td>${o.ND}</td>
+                            <td>${o.VT}</td>
+                            <td>${o.VPC}</td>
+                            <td>${o.VP}</td>
+                            <td>${o.VC}</td>
+                            <td>${o.OTROS}</td>
+                            <td><strong>${o.total}</strong></td>
+                        </tr>
+                    `).join("");
+
+                tbodyReg.innerHTML = filasReg || `<tr><td colspan="8">Sin registros</td></tr>`;
+            }
+        }
+
+        async function cargarSSD() {
+            for (const ruta of RUTAS_CSV) {
+                try {
+                    const resp = await fetch(ruta, { cache: "no-store" });
+                    if (!resp.ok) continue;
+                    const texto = await resp.text();
+
+                    Papa.parse(texto, {
+                        header: true,
+                        delimiter: ";",
+                        quoteChar: '"',
+                        skipEmptyLines: true,
+                        complete: function (res) {
+                            actualizarR3DOM(res.data);
+                        }
+                    });
+                    return;
+                } catch (e) {
+                    // sigue con siguiente ruta
+                }
+            }
+
+            const desgloseEl = document.getElementById("r3_desglose_ssd");
+            if (desgloseEl) {
+                desgloseEl.textContent = "No se pudo cargar SSD_DGA_TODAS_REGIONES_2026.csv desde la raíz del repositorio.";
+            }
+        }
+
+        cargarSSD();
+    })();
     </script>
 </body>
 </html>
