@@ -329,7 +329,7 @@
             return data;
         }
 
-        // Excluye Hidrología, Fiscalización, Organizaciones de Usuarios y Conservación
+        // Filtro interno y silencioso (no se muestra ni contabiliza en pantalla)
         function esExcluidoNoDARH(row) {
             const origen = norm(row["ORIGINADO"] || row["ORIGEN"] || "");
             const destino = norm(row["DESTINO"] || "");
@@ -348,11 +348,9 @@
         // Código SOLO desde Asunto (columna L)
         function obtenerCodigoDesdeAsunto(asunto) {
             const a = norm(asunto);
-            // Buscar primero formato CODIGO-....
             const m = a.match(/\b(VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\s*[-_]?\s*\d/);
             if (m) return m[1];
 
-            // Buscar token aislado
             const m2 = a.match(/\b(VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\b/);
             if (m2) return m2[1];
 
@@ -389,7 +387,6 @@
 
         function actualizarR3DOM(data) {
             let totalDARH = 0;
-            let excluidos = 0;
 
             const conteoCodigo = {};
             CODIGOS.forEach(c => conteoCodigo[c] = 0);
@@ -407,7 +404,7 @@
                 const fDoc = limpiar(row["FDOC"] || "");
                 const fIngreso = limpiar(row["FINGRESO"] || "");
                 const asunto = limpiar(row["ASUNTO"] || "");
-                const region = limpiar(row["REGIONSSD"] || row["REGION"] || row["REGIONSSD"] || "Sin región");
+                const region = limpiar(row["REGIONSSD"] || row["REGION"] || "Sin región");
 
                 const esInforme = tipoDoc.includes("INFORME TECNICO");
                 const esNumerado = !isNaN(nDoc) && nDoc > 0;
@@ -416,8 +413,8 @@
                     /2026/.test(fDoc) ||
                     /2026/.test(fIngreso);
 
+                // Filtro interno silencioso
                 if (!esInforme || !esNumerado || !es2026 || esExcluidoNoDARH(row)) {
-                    excluidos++;
                     continue;
                 }
 
@@ -446,7 +443,7 @@
             setTimeout(aplicarTotalR3, 800);
             setTimeout(aplicarTotalR3, 2000);
 
-            // Mini tarjetas
+            // Mini tarjetas por código
             CODIGOS.forEach(c => {
                 const el = document.getElementById("r3_c_" + c);
                 if (el) el.textContent = (conteoCodigo[c] || 0).toLocaleString("es-CL");
@@ -454,7 +451,7 @@
             const elIndet = document.getElementById("r3_c_INDETERMINADO");
             if (elIndet) elIndet.textContent = (conteoCodigo["INDETERMINADO"] || 0).toLocaleString("es-CL");
 
-            // Resumen textual
+            // Resumen textual (sin mencionar excluidos)
             const resumenEl = document.getElementById("r3_resumen_ssd");
             if (resumenEl) {
                 const partesMateria = Object.entries(conteoMateria)
@@ -463,8 +460,7 @@
                     .join(" | ");
 
                 resumenEl.innerHTML = `
-                    <strong>Total Informes Técnicos DARH 2026 (numerados):</strong> ${totalDARH.toLocaleString("es-CL")}
-                    &nbsp;|&nbsp; <strong>Excluidos (Hidrología / Fiscalización / DOU / otros):</strong> ${excluidos.toLocaleString("es-CL")}<br>
+                    <strong>Total Informes Técnicos DARH 2026 (numerados):</strong> ${totalDARH.toLocaleString("es-CL")}<br>
                     <span style="display:inline-block; margin-top:5px;"><strong>Por materia:</strong> ${partesMateria || "Sin datos"}</span>
                 `;
                 resumenEl.style.display = "block";
@@ -557,7 +553,7 @@
 
             const resumenEl = document.getElementById("r3_resumen_ssd");
             if (resumenEl) {
-                resumenEl.innerHTML = `<span style="color:#c0392b;">No se pudo leer <strong>${filename}</strong> desde la raíz del repositorio. Verifica que el archivo esté subido junto a <code>index.html</code>.</span>`;
+                resumenEl.innerHTML = `<span style="color:#c0392b;">No se pudo leer <strong>${filename}</strong> desde la raíz del repositorio.</span>`;
                 resumenEl.style.display = "block";
             }
         }
