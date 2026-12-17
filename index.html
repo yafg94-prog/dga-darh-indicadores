@@ -103,7 +103,7 @@
                 <div class="desglose" id="r2_desglose">Cargando desglose...</div>
             </div>
 
-                      <div class="card" style="border-top-color: #e67e22;">
+            <div class="card" style="border-top-color: #e67e22;">
                 <h2>R3 y R4: Informes y Resoluciones</h2>
                 <div class="formula-box"><strong>Lógica:</strong> Documentos emitidos y dictados durante el año 2026.</div>
                 <div class="grid">
@@ -137,6 +137,7 @@
                     </div>
                 </details>
             </div>
+        </div>
 
         <!-- ==========================================
              SECCIÓN R6
@@ -212,5 +213,21 @@
 
     </div>
     <script src="app.js"></script>
+
+    <!-- ==========================================
+         Sincroniza el R3 superior con el total DARH
+         calculado dentro de r3-informes-darh.html
+         ========================================== -->
+    <script>
+        window.addEventListener("message", function(event) {
+            if (event.data && event.data.type === "R3_DARH_TOTAL") {
+                const total = Number(event.data.total || 0);
+                const el = document.getElementById("r3_informes");
+                if (el) {
+                    el.textContent = total.toLocaleString("es-CL");
+                }
+            }
+        });
+    </script>
 </body>
 </html>
