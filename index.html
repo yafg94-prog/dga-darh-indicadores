@@ -34,11 +34,12 @@
         
         .title-sec { margin-top: 25px; font-size: 15px; color: #003366; font-weight: bold; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-bottom: 10px;}
 
-        .mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; margin-bottom: 12px; }
         .mini-stat { text-align: center; background: #f8f9fa; padding: 8px 5px; border-radius: 6px; border-left: 3px solid #003366; }
         .mini-stat h4 { margin: 0 0 4px 0; color: #666; font-size: 10px; text-transform: uppercase; }
         .mini-stat p { font-size: 16px; margin: 0; font-weight: bold; color: #003366; }
-        .scroll-box { max-height: 260px; overflow-y: auto; }
+        .scroll-box { max-height: 280px; overflow: auto; }
+        .tabla-regiones th, .tabla-regiones td { padding: 6px 5px; font-size: 11px; }
     </style>
 </head>
 <body>
@@ -48,9 +49,7 @@
             <p>Última actualización: <span id="fecha">Cargando...</span> | Fuentes: F3 (SNIA), F4 (SSD), F7 (Excel)</p>
         </header>
 
-        <!-- ==========================================
-             SECCIÓN R1: CDC Y GESTIÓN (META 2026)
-             ========================================== -->
+        <!-- SECCIÓN R1 -->
         <div class="card" style="border-top-color: #27ae60;">
             <h2>R1: Reporte gestión DARH (CDC) - Meta 2026</h2>
             <p class="desc">Gestión de expedientes resueltos en el año 2026 para el Convenio de Desempeño Colectivo.</p>
@@ -95,9 +94,7 @@
             </table>
         </div>
 
-        <!-- ==========================================
-             SECCIÓN R2, R3, R4 (Filtrados a 2026)
-             ========================================== -->
+        <!-- SECCIÓN R2, R3, R4 -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
             <div class="card" style="border-top-color: #3498db;">
                 <h2>R2: Reporte de Reconsideración</h2>
@@ -139,7 +136,7 @@
 
                 <div class="title-sec">Informes Técnicos DARH por Región</div>
                 <div class="scroll-box">
-                    <table>
+                    <table class="tabla-regiones">
                         <thead>
                             <tr>
                                 <th>Región</th>
@@ -148,7 +145,12 @@
                                 <th>VPC</th>
                                 <th>VP</th>
                                 <th>VC</th>
-                                <th>Otros</th>
+                                <th>NR</th>
+                                <th>VV</th>
+                                <th>VF</th>
+                                <th>NC</th>
+                                <th>VFEI</th>
+                                <th>PT</th>
                                 <th>Indeterminado</th>
                                 <th>Total</th>
                             </tr>
@@ -159,9 +161,7 @@
             </div>
         </div>
 
-        <!-- ==========================================
-             SECCIÓN R6
-             ========================================== -->
+        <!-- SECCIÓN R6 -->
         <div class="card" style="border-top-color: #9b59b6;">
             <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
             <p class="desc">Histórico completo de expedientes que ya terminaron su tramitación.</p>
@@ -171,12 +171,9 @@
             </div>
         </div>
 
-        <!-- ==========================================
-             SECCIÓN R8, R9, R11 (DETALLADOS)
-             ========================================== -->
+        <!-- SECCIÓN R8, R9, R11 -->
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
-            
-            <!-- R8: OBRAS -->
+            <!-- R8 -->
             <div class="card" style="border-top-color: #1abc9c;">
                 <h2>R8: Obras (VP y VC)</h2>
                 
@@ -197,7 +194,7 @@
                 <div class="desglose" id="r8_vc_estados">Cargando...</div>
             </div>
 
-            <!-- R9: DP -->
+            <!-- R9 -->
             <div class="card" style="border-top-color: #f1c40f;">
                 <h2>R9: Reporte de DP</h2>
                 <p class="desc">Peticiones de Perfeccionamiento de Títulos.</p>
@@ -209,7 +206,7 @@
                 <div class="desglose" id="r9_estados">Cargando...</div>
             </div>
 
-            <!-- R11: TRASLADOS -->
+            <!-- R11 -->
             <div class="card" style="border-top-color: #e74c3c;">
                 <h2>R11: Cambio Pto. Captación</h2>
                 
@@ -235,9 +232,7 @@
 
     <script src="app.js"></script>
 
-    <!-- =========================================================
-         PROCESAMIENTO DIRECTO DE R3 DESDE SSD_DGA_TODAS_REGIONES_2026.csv
-         ========================================================= -->
+    <!-- PROCESAMIENTO R3 SSD -->
     <script>
     (function () {
         const CODIGOS = ["ND", "VT", "VPC", "VP", "VC", "NR", "VV", "VF", "NC", "VFEI", "PT"];
@@ -246,7 +241,6 @@
             return String(t ?? "")
                 .replace(/^\uFEFF/, "")
                 .replace(/\uFFFDUBLE/g, "ÑUBLE")
-                .replace(/\uFFFDInt/g, "°Int")
                 .replace(/\uFFFD/g, "")
                 .replace(/\s+/g, " ")
                 .trim();
@@ -259,103 +253,114 @@
                 .toUpperCase();
         }
 
-        // Parser CSV propio (delimitador ;) sin depender de librerías externas
-        function parseCSV(text) {
-            if (!text) return [];
-            if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        function claveNorm(k) {
+            return norm(k).replace(/[^A-Z0-9]/g, "");
+        }
 
-            const rows = [];
-            let row = [];
-            let field = "";
-            let inQuotes = false;
+        function detectarDelimitador(texto) {
+            const primeraLinea = (texto.split(/\r?\n/)[0] || "");
+            const conteo = { ";": 0, "\t": 0, ",": 0, "|": 0 };
+            for (const ch of primeraLinea) {
+                if (ch in conteo) conteo[ch]++;
+            }
+            const ordenado = Object.entries(conteo).sort((a, b) => b[1] - a[1]);
+            return ordenado[0][1] > 0 ? ordenado[0][0] : ";";
+        }
 
-            for (let i = 0; i < text.length; i++) {
-                const ch = text[i];
-                if (inQuotes) {
+        function parseCSV(texto, delimitador) {
+            if (!texto) return [];
+            if (texto.charCodeAt(0) === 0xFEFF) texto = texto.slice(1);
+
+            const filas = [];
+            let fila = [];
+            let campo = "";
+            let enComillas = false;
+
+            for (let i = 0; i < texto.length; i++) {
+                const ch = texto[i];
+                if (enComillas) {
                     if (ch === '"') {
-                        if (text[i + 1] === '"') {
-                            field += '"';
+                        if (texto[i + 1] === '"') {
+                            campo += '"';
                             i++;
                         } else {
-                            inQuotes = false;
+                            enComillas = false;
                         }
                     } else {
-                        field += ch;
+                        campo += ch;
                     }
                 } else {
                     if (ch === '"') {
-                        inQuotes = true;
-                    } else if (ch === ";") {
-                        row.push(field);
-                        field = "";
+                        enComillas = true;
+                    } else if (ch === delimitador) {
+                        fila.push(campo);
+                        campo = "";
                     } else if (ch === "\n") {
-                        row.push(field);
-                        field = "";
-                        if (row.length > 1 || row[0] !== "") rows.push(row);
-                        row = [];
+                        fila.push(campo);
+                        campo = "";
+                        if (fila.length > 1 || fila[0] !== "") filas.push(fila);
+                        fila = [];
                     } else if (ch === "\r") {
                         // ignorar
                     } else {
-                        field += ch;
+                        campo += ch;
                     }
                 }
             }
-            if (field.length > 0 || row.length > 0) {
-                row.push(field);
-                if (row.length > 1 || row[0] !== "") rows.push(row);
+            if (campo.length > 0 || fila.length > 0) {
+                fila.push(campo);
+                if (fila.length > 1 || fila[0] !== "") filas.push(fila);
             }
-            if (rows.length === 0) return [];
 
-            const headers = rows[0].map(h => limpiar(h));
+            if (filas.length < 2) return [];
+
+            const headers = filas[0].map(h => claveNorm(h));
             const data = [];
-            for (let r = 1; r < rows.length; r++) {
-                const cols = rows[r];
-                if (cols.length === 1 && cols[0].trim() === "") continue;
+
+            for (let f = 1; f < filas.length; f++) {
+                const cols = filas[f];
+                if (cols.length === 1 && !cols[0].trim()) continue;
                 const obj = {};
                 for (let c = 0; c < headers.length; c++) {
-                    obj[headers[c]] = cols[c] !== undefined ? cols[c] : "";
+                    obj[headers[c]] = cols[c] !== undefined ? limpiar(cols[c]) : "";
                 }
                 data.push(obj);
             }
             return data;
         }
 
-        // Regla DARH: incluye área de negocio DARH y excluye Hidrología, DOU, Fiscalización, etc.
-        function esDARH(row) {
-            const origen = norm(row["Originado"]);
-            const destino = norm(row["Destino"]);
-            const asunto = norm(row["Asunto"]);
-            const ref = norm((row["Referencia 1)"] || "") + " " + (row["Referencia 2)"] || "");
+        // Excluye Hidrología, Fiscalización, Organizaciones de Usuarios y Conservación
+        function esExcluidoNoDARH(row) {
+            const origen = norm(row["ORIGINADO"] || row["ORIGEN"] || "");
+            const destino = norm(row["DESTINO"] || "");
+            const asunto = norm(row["ASUNTO"] || "");
 
-            if (/HIDROLOGIA|HIDROMETRICA/.test(origen + " " + destino + " " + asunto)) return false;
-            if (/ORGANIZACIONES?\s+DE\s+USUARIOS|DEPARTAMENTO\s+DE\s+ORGANIZACIONES/.test(origen + " " + destino)) return false;
-            if (/FISCALIZACION|FISCALIA/.test(origen + " " + destino)) return false;
-            if (/^PARTICULAR$/.test(origen)) return false;
-            if (/CONSERVACION|MEDIO\s+AMBIENTE/.test(origen + " " + destino)) return false;
+            const todo = origen + " " + destino + " " + asunto;
 
-            const esDARHExplicito =
-                /ADMINISTRACION\s+(DE\s+)?RECURSOS\s+HIDRICOS|RECURSOS\s+HIDRICOS\s+DGA|DARH/.test(origen + " " + destino);
+            if (/HIDROLOGIA|HIDROMETRICA/.test(todo)) return true;
+            if (/FISCALIZACION|FISCALIA/.test(todo)) return true;
+            if (/ORGANIZACIONES?\s+DE\s+USUARIOS|DEPARTAMENTO\s+DE\s+ORGANIZACIONES/.test(todo)) return true;
+            if (/CONSERVACION|MEDIO\s+AMBIENTE/.test(todo)) return true;
 
-            const tieneCodigo =
-                /\b(?:VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\s*[-_]?\s*\d/.test(asunto + " " + ref);
-
-            const origenDGA = /DGA|UNIDAD|DEPARTAMENTO|OFICINA/.test(origen);
-
-            return esDARHExplicito || tieneCodigo || origenDGA;
+            return false;
         }
 
-        // Código extraído SOLO desde Asunto (columna L)
+        // Código SOLO desde Asunto (columna L)
         function obtenerCodigoDesdeAsunto(asunto) {
             const a = norm(asunto);
+            // Buscar primero formato CODIGO-....
             const m = a.match(/\b(VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\s*[-_]?\s*\d/);
             if (m) return m[1];
+
+            // Buscar token aislado
             const m2 = a.match(/\b(VFEI|VPC|ND|VT|VP|VC|NR|VV|VF|NC|PT)\b/);
             if (m2) return m2[1];
+
             return "INDETERMINADO";
         }
 
         function clasificarMateria(row) {
-            const a = norm(row["Asunto"]);
+            const a = norm(row["ASUNTO"] || "");
             if (/OTORGA|CONCESION|CONSTITUYE|APRUEBA|DERECHOS?\s+DE\s+APROVECHAMIENTO|DAA|TRANSITORIO|RIEGO|CONSUMO\s+HUMANO/.test(a)) {
                 return "Concesión / DAA / Otorga";
             }
@@ -383,7 +388,6 @@
         }
 
         function actualizarR3DOM(data) {
-            const totalFilas = data.length;
             let totalDARH = 0;
             let excluidos = 0;
 
@@ -394,58 +398,55 @@
             const conteoMateria = {};
             const porRegion = {};
 
-            for (const raw of data) {
-                if (!raw) continue;
-                const row = {};
-                for (const k of Object.keys(raw)) {
-                    row[limpiar(k)] = limpiar(raw[k]);
-                }
+            for (const row of data) {
+                const tipoDoc = norm(row["TIPODOC"] || row["TIPODOCUMENTO"] || "");
+                const nDocTxt = row["NDOC"] || row["NDOCUMENTO"] || "";
+                const nDoc = parseInt(String(nDocTxt).replace(/\D/g, ""), 10);
 
-                const tipoDoc = norm(row["Tipo Doc."]);
-                const nDoc = parseInt(String(row["N° Doc"] || "").replace(/\D/g, ""), 10);
-                const estadoFecha = norm(row["Estado Fecha"]);
-                const fDoc = row["F.Doc"] || "";
-                const fIngreso = row["F.Ingreso"] || "";
+                const estadoFecha = norm(row["ESTADOFECHA"] || "");
+                const fDoc = limpiar(row["FDOC"] || "");
+                const fIngreso = limpiar(row["FINGRESO"] || "");
+                const asunto = limpiar(row["ASUNTO"] || "");
+                const region = limpiar(row["REGIONSSD"] || row["REGION"] || row["REGIONSSD"] || "Sin región");
 
-                const esInforme = tipoDoc === "INFORME TECNICO";
+                const esInforme = tipoDoc.includes("INFORME TECNICO");
                 const esNumerado = !isNaN(nDoc) && nDoc > 0;
                 const es2026 =
                     estadoFecha === "VALIDO_2026" ||
-                    /\/2026$/.test(fDoc) ||
-                    /\/2026$/.test(fIngreso);
+                    /2026/.test(fDoc) ||
+                    /2026/.test(fIngreso);
 
-                if (!esInforme || !esNumerado || !es2026 || !esDARH(row)) {
+                if (!esInforme || !esNumerado || !es2026 || esExcluidoNoDARH(row)) {
                     excluidos++;
                     continue;
                 }
 
                 totalDARH++;
-                const cod = obtenerCodigoDesdeAsunto(row["Asunto"]);
+
+                const cod = obtenerCodigoDesdeAsunto(asunto);
                 if (conteoCodigo[cod] === undefined) conteoCodigo[cod] = 0;
                 conteoCodigo[cod]++;
 
                 const mat = clasificarMateria(row);
                 conteoMateria[mat] = (conteoMateria[mat] || 0) + 1;
 
-                const reg = row["Region SSD"] || "Sin región";
-                if (!porRegion[reg]) {
-                    porRegion[reg] = { total: 0, ND: 0, VT: 0, VPC: 0, VP: 0, VC: 0, OTROS: 0, INDETERMINADO: 0 };
+                if (!porRegion[region]) {
+                    porRegion[region] = { total: 0 };
+                    CODIGOS.forEach(c => porRegion[region][c] = 0);
+                    porRegion[region]["INDETERMINADO"] = 0;
                 }
-                porRegion[reg].total++;
-                if (cod === "ND") porRegion[reg].ND++;
-                else if (cod === "VT") porRegion[reg].VT++;
-                else if (cod === "VPC") porRegion[reg].VPC++;
-                else if (cod === "VP") porRegion[reg].VP++;
-                else if (cod === "VC") porRegion[reg].VC++;
-                else if (cod === "INDETERMINADO") porRegion[reg].INDETERMINADO++;
-                else porRegion[reg].OTROS++;
+
+                porRegion[region].total++;
+                if (porRegion[region][cod] === undefined) porRegion[region][cod] = 0;
+                porRegion[region][cod]++;
             }
 
             totalDARHCalculado = totalDARH;
             aplicarTotalR3();
-            setTimeout(aplicarTotalR3, 1000);
-            setTimeout(aplicarTotalR3, 3000);
+            setTimeout(aplicarTotalR3, 800);
+            setTimeout(aplicarTotalR3, 2000);
 
+            // Mini tarjetas
             CODIGOS.forEach(c => {
                 const el = document.getElementById("r3_c_" + c);
                 if (el) el.textContent = (conteoCodigo[c] || 0).toLocaleString("es-CL");
@@ -453,6 +454,7 @@
             const elIndet = document.getElementById("r3_c_INDETERMINADO");
             if (elIndet) elIndet.textContent = (conteoCodigo["INDETERMINADO"] || 0).toLocaleString("es-CL");
 
+            // Resumen textual
             const resumenEl = document.getElementById("r3_resumen_ssd");
             if (resumenEl) {
                 const partesMateria = Object.entries(conteoMateria)
@@ -461,17 +463,17 @@
                     .join(" | ");
 
                 resumenEl.innerHTML = `
-                    <strong>Total Informes Técnicos DARH 2026 (numerados):</strong> ${totalDARH.toLocaleString("es-CL")} 
-                    &nbsp;|&nbsp; <strong>Filas leídas:</strong> ${totalFilas.toLocaleString("es-CL")} 
-                    &nbsp;|&nbsp; <strong>Excluidos:</strong> ${excluidos.toLocaleString("es-CL")}<br>
+                    <strong>Total Informes Técnicos DARH 2026 (numerados):</strong> ${totalDARH.toLocaleString("es-CL")}
+                    &nbsp;|&nbsp; <strong>Excluidos (Hidrología / Fiscalización / DOU / otros):</strong> ${excluidos.toLocaleString("es-CL")}<br>
                     <span style="display:inline-block; margin-top:5px;"><strong>Por materia:</strong> ${partesMateria || "Sin datos"}</span>
                 `;
                 resumenEl.style.display = "block";
             }
 
+            // Tabla por región
             const tbodyReg = document.getElementById("r3_tbody_regiones");
             if (tbodyReg) {
-                const filasReg = Object.entries(porRegion)
+                const filas = Object.entries(porRegion)
                     .sort((a, b) => b[1].total - a[1].total)
                     .map(([reg, o]) => `
                         <tr>
@@ -481,22 +483,27 @@
                             <td>${o.VPC}</td>
                             <td>${o.VP}</td>
                             <td>${o.VC}</td>
-                            <td>${o.OTROS}</td>
+                            <td>${o.NR}</td>
+                            <td>${o.VV}</td>
+                            <td>${o.VF}</td>
+                            <td>${o.NC}</td>
+                            <td>${o.VFEI}</td>
+                            <td>${o.PT}</td>
                             <td>${o.INDETERMINADO}</td>
                             <td><strong>${o.total}</strong></td>
                         </tr>
                     `).join("");
 
-                tbodyReg.innerHTML = filasReg || `<tr><td colspan="9">Sin registros</td></tr>`;
+                tbodyReg.innerHTML = filas || `<tr><td colspan="14">Sin registros DARH para 2026</td></tr>`;
             }
         }
 
-        async function fetchCSVText(url) {
+        async function obtenerTextoCSV(url) {
             const resp = await fetch(url, { cache: "no-store" });
             if (!resp.ok) throw new Error("HTTP " + resp.status);
             const text = await resp.text();
-            if (!text || text.trim().length < 50) throw new Error("Vacío");
-            if (/^\s*<!DOCTYPE/i.test(text) || /<html/i.test(text.slice(0, 500))) {
+            if (!text || text.trim().length < 50) throw new Error("Archivo vacío");
+            if (/^\s*<!DOCTYPE/i.test(text) || /<html/i.test(text.slice(0, 300))) {
                 throw new Error("No es CSV");
             }
             return text;
@@ -523,41 +530,41 @@
         }
 
         async function cargarSSD() {
-            const relativePaths = [
-                "SSD_DGA_TODAS_REGIONES_2026.csv",
-                "./SSD_DGA_TODAS_REGIONES_2026.csv",
-                "datos/SSD_DGA_TODAS_REGIONES_2026.csv",
-                "../SSD_DGA_TODAS_REGIONES_2026.csv",
-                "SSD_DGA_TODAS_REGIONES_2026 (2).csv",
-                "datos/SSD_DGA_TODAS_REGIONES_2026 (2).csv"
+            const filename = "SSD_DGA_TODAS_REGIONES_2026.csv";
+            const rutas = [
+                "./" + filename,
+                filename,
+                "datos/" + filename,
+                "../" + filename,
+                "./SSD_DGA_TODAS_REGIONES_2026 (2).csv",
+                "datos/SSD_DGA_TODAS_REGIONES_2026 (2).csv",
+                ...getRawFallbackUrls(filename)
             ];
 
-            const rawPaths = getRawFallbackUrls("SSD_DGA_TODAS_REGIONES_2026.csv");
-            const allPaths = [...relativePaths, ...rawPaths];
-
-            for (const url of allPaths) {
+            for (const url of rutas) {
                 try {
-                    const text = await fetchCSVText(url);
-                    const data = parseCSV(text);
+                    const texto = await obtenerTextoCSV(url);
+                    const delim = detectarDelimitador(texto);
+                    const data = parseCSV(texto, delim);
                     if (data.length > 0) {
                         actualizarR3DOM(data);
                         return;
                     }
                 } catch (e) {
-                    // probar siguiente
+                    // probar siguiente ruta
                 }
             }
 
             const resumenEl = document.getElementById("r3_resumen_ssd");
             if (resumenEl) {
-                resumenEl.innerHTML = `<span style="color:#c0392b;">No se pudo leer SSD_DGA_TODAS_REGIONES_2026.csv desde el repositorio.</span>`;
+                resumenEl.innerHTML = `<span style="color:#c0392b;">No se pudo leer <strong>${filename}</strong> desde la raíz del repositorio. Verifica que el archivo esté subido junto a <code>index.html</code>.</span>`;
                 resumenEl.style.display = "block";
             }
         }
 
-        // Observador para mantener alineado el R3 superior aunque app.js lo sobrescriba
+        // Mantener R3 superior alineado aunque app.js lo sobrescriba
         const r3El = document.getElementById("r3_informes");
-        if (r3El) {
+        if (r3El && window.MutationObserver) {
             const obs = new MutationObserver(function () {
                 if (totalDARHCalculado !== null) {
                     const txt = totalDARHCalculado.toLocaleString("es-CL");
