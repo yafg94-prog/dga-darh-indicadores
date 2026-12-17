@@ -6,7 +6,6 @@ let r6ModoAgregado = false;
 let r6AgregadoPorAnio = {};
 let r6AgregadoPorTipo = {};
 let r6AgregadoPorRegion = {};
-let r6PorEstadoGlobal = {};
 
 // =========================================================
 // UTILIDADES
@@ -22,10 +21,13 @@ function norm(t) {
         .toUpperCase();
 }
 
+function claveCol(k) {
+    return norm(k).replace(/[^A-Z0-9]/g, "");
+}
+
 function obtenerProp(obj, posibles) {
     if (!obj || typeof obj !== "object") return "";
     const claves = Object.keys(obj);
-
     for (const p of posibles) {
         const pn = norm(p);
         for (const k of claves) {
@@ -41,61 +43,88 @@ function obtenerProp(obj, posibles) {
     return "";
 }
 
-// Devuelve APROBADO / DENEGADO / DESISTIDO / RESUELTO o null (no resuelto)
+// Devuelve APROBADO / DENEGADO / DESISTIDO / RESUELTO o null si NO está resuelto
 function clasificarEstadoResuelto(txt) {
     const e = norm(txt);
     if (!e) return null;
 
-    // Excluir explícitamente pendientes / intermedios
-    if (/PENDIENTE|EN\s+TRAMITE|TRAMITACION|ASIGNAD|RECIBID|INGRESAD|EN\s+PROCESO|ABIERT|SIN\s+RESOL|EN\s+REVISION|OBSERVAD|SUBSAN|EN\s+ANALISIS|EN\s+ESTUDIO|POR\s+RESOLVER|EN\s+ESPERA/.test(e)) {
+    // Excluir explícitamente todo lo que no sea resuelto final
+    if (
+        /PENDIENTE|EN\s+TRAMITE|TRAMITACION|ASIGNAD|RECIBID|INGRESAD|EN\s+PROCESO|ABIERT|SIN\s+RESOL|EN\s+REVISION|OBSERVAD|SUBSAN|EN\s+ANALISIS|EN\s+ESTUDIO|POR\s+RESOLVER|EN\s+ESPERA|EN\s+COLA|PARALIZAD|SUSPENDID|NO\s+RESUELT|EN\s+CURSO/.test(e)
+    ) {
         return null;
     }
 
     if (/APROBAD|ACOGID|FAVORABLE|OTORGAD|CONCEDID/.test(e)) return "APROBADO";
-    if (/DENEGAD|RECHAZAD|DESFAVORABLE|INADMISIB|NEGAD/.test(e)) return "DENEGADO";
+    if (/DENEGAD|RECHAZAD|DESFAVORABLE|INADMISIB|NEGAD|REBOLS/.test(e)) return "DENEGADO";
     if (/DESISTID|DESISTIMIENTO|ABANDON/.test(e)) return "DESISTIDO";
 
-    // Resuelto genérico sin detalle de resultado
     if (/RESUELT|TERMINAD|FINALIZAD|CERRAD/.test(e)) return "RESUELTO";
 
     return null;
 }
 
-function extraerAnio(obj) {
-    const fechaTxt = limpiar(obtenerProp(obj, [
-        "fecha_resolucion", "fecha_resuelto", "fecha_termino",
-        "fecha_dictamen", "fecha_resol", "fecha_fin", "fecha_cierre",
-        "fecha", "fecha_doc", "f_doc", "fecha_ingreso", "f_ingreso"
-    ]));
+function extraerAnioDeValor(valor) {
+    if (valor === null || valor === undefined || valor === "") return null;
 
-    if (fechaTxt) {
-        const m = fechaTxt.match(/(19|20)\d{2}/);
-        if (m) return Number(m[0]);
-        const d = new Date(fechaTxt);
-        if (!isNaN(d.getFullYear()) && d.getFullYear() > 1900) return d.getFullYear();
+    if (typeof valor === "number") {
+        // Fecha serial de Excel (ej: 45000)
+        if (valor > 20000 && valor < 60000 && window.XLSX && XLSX.SSF) {
+            try {
+                const d = XLSX.SSF.parse_date_code(valor);
+                if (d && d.y) return d.y;
+            } catch (e) {}
+        }
+        if (valor >= 1900 && valor <= 2100) return Math.floor(valor);
     }
 
-    const anioDirecto = parseInt(obtenerProp(obj, ["anio", "año", "year", "periodo"]), 10);
-    if (!isNaN(anioDirecto) && anioDirecto > 1900) return anioDirecto;
+    const txt = limpiar(valor);
+    const m = txt.match(/(19|20)\d{2}/);
+    if (m) return Number(m[0]);
+
+    const d = new Date(txt);
+    if (!isNaN(d.getFullYear()) && d.getFullYear() >= 1900 && d.getFullYear() <= 2100) {
+        return d.getFullYear();
+    }
+
     return null;
+}
+
+function extraerAnio(obj) {
+    const fecha = obtenerProp(obj, [
+        "fecha_resolucion", "fecha_resuelto", "fecha_termino",
+        "fecha_dictamen", "fecha_resol", "fecha_fin", "fecha_cierre",
+        "fecha_doc", "f_doc", "fecha", "fecha_ingreso", "f_ingreso"
+    ]);
+    const anioFecha = extraerAnioDeValor(fecha);
+    if (anioFecha) return anioFecha;
+
+    const anioDirecto = obtenerProp(obj, ["anio", "año", "year", "periodo", "ano"]);
+    return extraerAnioDeValor(anioDirecto);
 }
 
 function extraerTipo(obj) {
     const txt = norm(obtenerProp(obj, [
         "tipo", "codigo", "cod", "tipo_expediente", "tipo_proceso",
-        "num_proceso", "nro_proceso", "proceso", "materia", "asunto", "clasificacion"
+        "num_proceso", "nro_proceso", "proceso", "materia",
+        "asunto", "clasificacion", "subtipo"
     ]));
+
     const m = txt.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD|DP|SSR)\b/);
     if (m) return m[1];
+
     return "OTROS";
 }
 
 function extraerRegion(obj) {
     const r = limpiar(obtenerProp(obj, [
-        "region", "región", "region_ssd", "nom_region", "nombre_region",
-        "region_nombre", "cod_region", "zona", "reg"
+        "region", "región", "nom_region", "nombre_region",
+        "region_nombre", "cod_region", "zona", "reg",
+        "region_ssd", "region_dga"
     ]));
-    return r || "SIN REGIÓN";
+    if (!r) return "SIN REGIÓN";
+    if (/^\d+$/.test(r)) return `REGIÓN ${r}`;
+    return r.toUpperCase();
 }
 
 function normalizarPorAnioAgregado(porAnio) {
@@ -104,70 +133,195 @@ function normalizarPorAnioAgregado(porAnio) {
 
     Object.entries(porAnio).forEach(([anio, val]) => {
         if (typeof val === "number") {
-            res[anio] = { aprobados: val, denegados: 0, desistidos: 0, otros: 0, total: val };
+            res[anio] = { aprobados: 0, denegados: 0, desistidos: 0, total: val };
         } else if (val && typeof val === "object") {
-            const ap = Number(val.aprobados ?? val.aprobado ?? val.APROBADO ?? 0) || 0;
-            const de = Number(val.denegados ?? val.denegado ?? val.DENEGADO ?? 0) || 0;
-            const ds = Number(val.desistidos ?? val.desistido ?? val.DESISTIDO ?? 0) || 0;
+            const ap = Number(val.aprobados ?? val.aprobado ?? 0) || 0;
+            const de = Number(val.denegados ?? val.denegado ?? 0) || 0;
+            const ds = Number(val.desistidos ?? val.desistido ?? 0) || 0;
             const tot = Number(val.total ?? (ap + de + ds)) || 0;
-            res[anio] = {
-                aprobados: ap,
-                denegados: de,
-                desistidos: ds,
-                otros: Math.max(0, tot - ap - de - ds),
-                total: tot
-            };
+            res[anio] = { aprobados: ap, denegados: de, desistidos: ds, total: tot };
         }
     });
     return res;
 }
 
 // =========================================================
-// INICIALIZAR R6
+// LECTURA DIRECTA DE datos_darh.xlsx PARA R6
 // =========================================================
-function inicializarR6(data) {
+async function cargarFilasExcelR6() {
+    const rutas = [
+        "datos_darh.xlsx",
+        "./datos_darh.xlsx",
+        "datos/datos_darh.xlsx",
+        "../datos_darh.xlsx"
+    ];
+
+    for (const ruta of rutas) {
+        try {
+            const resp = await fetch(ruta, { cache: "no-store" });
+            if (!resp.ok) continue;
+
+            const buffer = await resp.arrayBuffer();
+            const wb = XLSX.read(buffer, { type: "array" });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+            if (rows && rows.length > 0) {
+                console.log(`R6: datos_darh.xlsx cargado desde ${ruta} (${rows.length} filas)`);
+                return rows;
+            }
+        } catch (e) {
+            console.warn("R6: no se pudo leer", ruta, e.message);
+        }
+    }
+
+    return null;
+}
+
+function procesarFilasExcelR6(rows) {
+    r6Registros = [];
+    r6ModoAgregado = false;
+
+    // Identificar columnas clave en la primera fila
+    const sample = rows[0] || {};
+    const headers = Object.keys(sample);
+
+    const esColEstado = h =>
+        /ESTADO|SITUACION|RESULTADO|DICTAMEN|DECISION|RESOLUCION.*TIPO|TIPO.*RESOLUCION|FALLO|TERMINO_ESTADO/.test(claveCol(h));
+
+    const esColFechaRes = h =>
+        /FECHA.*RESOL|FECHA.*TERMINO|FECHA.*DICTAMEN|FECHA.*CIERRE|FECHA.*FIN|FECHA_RESOL/.test(claveCol(h));
+
+    const esColFechaGen = h => /FECHA/.test(claveCol(h));
+    const esColAnio = h => /^(ANO|ANIO|YEAR|PERIODO|AÑO)$/.test(claveCol(h));
+    const esColTipo = h =>
+        /TIPO|CODIGO|COD|MATERIA|PROCESO|ASUNTO|CLASIFICACION|SUBTIPO/.test(claveCol(h));
+    const esColRegion = h => /REGION|ZONA|PROVINCIA/.test(claveCol(h));
+
+    const colsEstado = headers.filter(esColEstado);
+    const colsFechaRes = headers.filter(esColFechaRes);
+    const colsFechaGen = headers.filter(esColFechaGen);
+    const colsAnio = headers.filter(esColAnio);
+    const colsTipo = headers.filter(esColTipo);
+    const colsRegion = headers.filter(esColRegion);
+
+    for (const row of rows) {
+        // Concatenar todos los campos de estado/resultado
+        const estadoTxt = colsEstado.map(c => row[c]).join(" ");
+        const clasif = clasificarEstadoResuelto(estadoTxt);
+
+        if (!clasif) continue; // Pendiente / en trámite / sin estado resuelto -> fuera
+
+        // Año
+        let anio = null;
+        for (const c of colsFechaRes) {
+            anio = extraerAnioDeValor(row[c]);
+            if (anio) break;
+        }
+        if (!anio) {
+            for (const c of colsAnio) {
+                anio = extraerAnioDeValor(row[c]);
+                if (anio) break;
+            }
+        }
+        if (!anio) {
+            for (const c of colsFechaGen) {
+                anio = extraerAnioDeValor(row[c]);
+                if (anio) break;
+            }
+        }
+        if (!anio) continue;
+
+        // Tipo
+        const tipoTxt = colsTipo.map(c => row[c]).join(" ");
+        const mTipo = norm(tipoTxt).match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD|DP|SSR)\b/);
+        const tipo = mTipo ? mTipo[1] : "OTROS";
+
+        // Región
+        const regionTxt = colsRegion.map(c => row[c]).find(v => limpiar(v)) || "";
+        let region = limpiar(regionTxt).toUpperCase();
+        if (!region) region = "SIN REGIÓN";
+        else if (/^\d+$/.test(region)) region = `REGIÓN ${region}`;
+
+        // Normalizar clasificación: si es RESUELTO genérico, lo dejamos como APROBADO
+        // solo si no hay más detalle; igual queda dentro de resueltos.
+        const resultadoFinal = clasif === "RESUELTO" ? "APROBADO" : clasif;
+
+        r6Registros.push({
+            anio,
+            tipo,
+            region,
+            resultado: resultadoFinal
+        });
+    }
+
+    console.log(`R6: ${r6Registros.length} expedientes resueltos detectados en Excel.`);
+}
+
+// =========================================================
+// INICIALIZAR R6 (Excel primero, JSON como respaldo)
+// =========================================================
+async function inicializarR6(data) {
     const r6 = data.r6_resueltos || {};
     r6Registros = [];
     r6ModoAgregado = false;
     r6AgregadoPorAnio = {};
     r6AgregadoPorTipo = {};
     r6AgregadoPorRegion = {};
-    r6PorEstadoGlobal = {};
 
-    let lista = [];
-    if (Array.isArray(r6)) lista = r6;
-    else if (Array.isArray(r6.registros)) lista = r6.registros;
-    else if (Array.isArray(r6.detalle)) lista = r6.detalle;
-    else if (Array.isArray(r6.expedientes)) lista = r6.expedientes;
-    else if (Array.isArray(r6.datos)) lista = r6.datos;
-
-    if (lista.length > 0) {
-        r6Registros = lista;
-    } else if (r6.por_region && typeof r6.por_region === "object") {
-        Object.entries(r6.por_region).forEach(([reg, val]) => {
-            if (Array.isArray(val)) {
-                val.forEach(item => r6Registros.push({ ...item, _region_forzada: reg }));
-            } else if (val && Array.isArray(val.registros)) {
-                val.registros.forEach(item => r6Registros.push({ ...item, _region_forzada: reg }));
-            }
-        });
+    // 1. Intentar leer datos_darh.xlsx
+    const filasExcel = await cargarFilasExcelR6();
+    if (filasExcel && filasExcel.length > 0) {
+        procesarFilasExcelR6(filasExcel);
     }
 
+    // 2. Si no hay registros desde Excel, intentar desde indicadores.json
+    if (r6Registros.length === 0) {
+        let lista = [];
+        if (Array.isArray(r6)) lista = r6;
+        else if (Array.isArray(r6.registros)) lista = r6.registros;
+        else if (Array.isArray(r6.detalle)) lista = r6.detalle;
+        else if (Array.isArray(r6.expedientes)) lista = r6.expedientes;
+        else if (Array.isArray(r6.datos)) lista = r6.datos;
+
+        if (lista.length > 0) {
+            for (const item of lista) {
+                const estadoTxt = obtenerProp(item, [
+                    "estado", "situacion", "estado_expediente",
+                    "resultado", "estado_final", "estado_tramite"
+                ]);
+                const clasif = clasificarEstadoResuelto(estadoTxt);
+                if (!clasif) continue;
+
+                const anio = extraerAnio(item);
+                if (!anio) continue;
+
+                const resultadoFinal = clasif === "RESUELTO" ? "APROBADO" : clasif;
+
+                r6Registros.push({
+                    anio,
+                    tipo: extraerTipo(item),
+                    region: extraerRegion(item),
+                    resultado: resultadoFinal
+                });
+            }
+        }
+    }
+
+    // 3. Si sigue vacío, usar agregados del JSON
     if (r6Registros.length === 0) {
         r6ModoAgregado = true;
         r6AgregadoPorAnio = normalizarPorAnioAgregado(r6.por_anio || {});
         r6AgregadoPorTipo = r6.por_tipo || {};
         r6AgregadoPorRegion = r6.por_region || {};
-        r6PorEstadoGlobal = r6.por_estado || r6.estados || {};
     }
 
-    // Poblar select de regiones
+    // Poblar desplegable de regiones
     const regiones = new Set();
 
     if (!r6ModoAgregado) {
-        r6Registros.forEach(reg => {
-            const r = extraerRegion(reg) || reg._region_forzada;
-            if (r) regiones.add(r.toUpperCase());
+        r6Registros.forEach(r => {
+            if (r.region && r.region !== "SIN REGIÓN") regiones.add(r.region);
         });
     } else if (r6AgregadoPorRegion && typeof r6AgregadoPorRegion === "object") {
         Object.keys(r6AgregadoPorRegion).forEach(r => regiones.add(String(r).toUpperCase()));
@@ -176,8 +330,10 @@ function inicializarR6(data) {
     const sel = document.getElementById("r6_filtro_region");
     if (sel) {
         const valorPrevio = sel.value || "TODAS";
-        sel.innerHTML = `<option value="TODAS">Todas las regiones</option>` +
+        sel.innerHTML =
+            `<option value="TODAS">Todas las regiones</option>` +
             [...regiones].sort().map(r => `<option value="${r}">${r}</option>`).join("");
+
         sel.value = [...regiones].includes(valorPrevio) ? valorPrevio : "TODAS";
         sel.onchange = renderR6;
     }
@@ -200,24 +356,10 @@ function renderR6() {
     let totalDesistidos = 0;
 
     if (!r6ModoAgregado) {
-        // Modo registros
-        for (const exp of r6Registros) {
-            const region = (extraerRegion(exp) || exp._region_forzada || "SIN REGIÓN").toUpperCase();
+        for (const item of r6Registros) {
+            if (regionFiltro !== "TODAS" && item.region !== regionFiltro) continue;
 
-            if (regionFiltro !== "TODAS" && region !== regionFiltro) continue;
-
-            const estadoTxt = obtenerProp(exp, [
-                "estado", "situacion", "estado_expediente", "resultado",
-                "estado_final", "estado_tramite", "resultado_final"
-            ]);
-
-            const resultado = clasificarEstadoResuelto(estadoTxt);
-            if (!resultado) continue; // No resuelto -> omitir
-
-            const anio = extraerAnio(exp);
-            if (!anio) continue;
-
-            const tipo = extraerTipo(exp);
+            const { anio, tipo, resultado } = item;
 
             if (!porAnio[anio]) {
                 porAnio[anio] = { aprobados: 0, denegados: 0, desistidos: 0, total: 0 };
@@ -226,7 +368,7 @@ function renderR6() {
             porAnio[anio].total++;
             totalResueltos++;
 
-            if (resultado === "APROBADO" || resultado === "RESUELTO") {
+            if (resultado === "APROBADO") {
                 porAnio[anio].aprobados++;
                 totalAprobados++;
             } else if (resultado === "DENEGADO") {
@@ -240,18 +382,13 @@ function renderR6() {
             porTipo[tipo] = (porTipo[tipo] || 0) + 1;
         }
     } else {
-        // Modo agregado (se asume que por_anio ya contiene solo resueltos)
         let fuenteAnio = r6AgregadoPorAnio;
         let fuenteTipo = r6AgregadoPorTipo;
 
         if (regionFiltro !== "TODAS" && r6AgregadoPorRegion && r6AgregadoPorRegion[regionFiltro]) {
             const regData = r6AgregadoPorRegion[regionFiltro];
-            if (regData.por_anio) {
-                fuenteAnio = normalizarPorAnioAgregado(regData.por_anio);
-            }
-            if (regData.por_tipo) {
-                fuenteTipo = regData.por_tipo;
-            }
+            if (regData.por_anio) fuenteAnio = normalizarPorAnioAgregado(regData.por_anio);
+            if (regData.por_tipo) fuenteTipo = regData.por_tipo;
         }
 
         Object.entries(fuenteAnio).forEach(([anio, v]) => {
@@ -270,17 +407,6 @@ function renderR6() {
         if (fuenteTipo) {
             Object.entries(fuenteTipo).forEach(([k, v]) => {
                 porTipo[k] = Number(v) || 0;
-            });
-        }
-
-        // Si no hay desglose por estado, intentar tomarlo de por_estado global
-        if (totalAprobados === 0 && totalDenegados === 0 && totalDesistidos === 0 && r6PorEstadoGlobal) {
-            Object.entries(r6PorEstadoGlobal).forEach(([est, val]) => {
-                const num = Number(val) || 0;
-                const cls = clasificarEstadoResuelto(est);
-                if (cls === "APROBADO") totalAprobados += num;
-                else if (cls === "DENEGADO") totalDenegados += num;
-                else if (cls === "DESISTIDO") totalDesistidos += num;
             });
         }
     }
@@ -315,7 +441,7 @@ function renderR6() {
         }).join("") || `<tr><td colspan="5">Sin registros resueltos</td></tr>`;
     }
 
-    // Gráfico por año
+    // Gráfico por año (barras apiladas: Aprobados / Denegados / Desistidos)
     const ctxAnio = document.getElementById("grafico_r6_anio");
     if (ctxAnio && window.Chart) {
         if (chartR6Anio) {
@@ -392,11 +518,11 @@ function renderR6() {
 }
 
 // =========================================================
-// CARGA GENERAL (MANTIENE TODAS LAS SECCIONES)
+// CARGA GENERAL
 // =========================================================
 async function cargarDatos() {
     try {
-        const response = await fetch("indicadores.json");
+        const response = await fetch("indicadores.json", { cache: "no-store" });
         const data = await response.json();
 
         document.getElementById("fecha").textContent = data.fecha_actualizacion || "Sin fecha";
@@ -462,13 +588,15 @@ async function cargarDatos() {
 
         // --- R3 Y R4 ---
         const elR3 = document.getElementById("r3_informes");
-        if (elR3) elR3.textContent = data.r3_informes || 0;
+        if (elR3 && !window.__R3_SSD_CALCULADO__) {
+            elR3.textContent = data.r3_informes || 0;
+        }
 
         const elR4 = document.getElementById("r4_resoluciones");
         if (elR4) elR4.textContent = data.r4_resoluciones || 0;
 
         // --- R6 ---
-        inicializarR6(data);
+        await inicializarR6(data);
 
         // --- R8 OBRAS (VP y VC) ---
         if (data.r8_obras) {
