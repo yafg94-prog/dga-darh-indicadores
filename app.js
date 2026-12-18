@@ -124,7 +124,7 @@
     /* ---------- lectura Excel ---------- */
     async function cargarFilasExcelR6() {
         if (!window.XLSX || !XLSX.read) {
-            console.warn("[R6] SheetJS (XLSX) no está disponible en la página.");
+            console.warn("[R6] SheetJS (XLSX) no está disponible.");
             return null;
         }
 
@@ -147,7 +147,6 @@
                 const wb = XLSX.read(buf, { type: "array" });
                 if (!wb || !wb.SheetNames || !wb.SheetNames.length) continue;
 
-                // Preferir hoja que tenga columna de estado/resultado
                 for (const nombreHoja of wb.SheetNames) {
                     const ws = wb.Sheets[nombreHoja];
                     if (!ws) continue;
@@ -162,7 +161,6 @@
                     }
                 }
 
-                // Si ninguna hoja tiene columna de estado, usar la primera con datos
                 const ws0 = wb.Sheets[wb.SheetNames[0]];
                 const rows0 = XLSX.utils.sheet_to_json(ws0, { defval: "" });
                 if (rows0 && rows0.length) {
@@ -174,7 +172,7 @@
             }
         }
 
-        console.warn("[R6] No se encontró datos_darh.xlsx en el repositorio.");
+        console.warn("[R6] No se encontró datos_darh.xlsx.");
         return null;
     }
 
@@ -186,27 +184,110 @@
         const findCols = (re) => headers.filter(h => re.test(claveCol(h)));
 
         const colsEstado = findCols(/ESTADO|RESULTADO|SITUACION|DICTAMEN|FALLO|DECISION/);
-        const colsFechaRes = findCols(/FECHA.*(RESOL|RESUEL|TERMINO|DICTAMEN|CIERRE|FIN)/);
-        const colsFecha = findCols(/FECHA/);
-        const colsAnio = findCols(/^(ANO|ANIO|YEAR|PERIODO)$/);
+        const colsCodigoExp = findCols(/CODIGO.*EXP|COD.*EXP|EXPEDIENTE|^CODIGO$|^COD$/);
+        const colsNumero = findCols(/^NUMERO$|^NRO$|^N°$|^NUM$|NUMERO.*RES|NRO.*RES/);
+        const colsFechaRes = findCols(/FECHA.*(RESOL|RESUEL|DICTAMEN|TERMINO|CIERRE|FIN)/);
+        const colsFechaGen = findCols(/FECHA/);
         const colsTipo = findCols(/TIPO|CODIGO|COD|MATERIA|PROCESO|ASUNTO|CLASIFICACION|SUBTIPO|EXPEDIENTE/);
         const colsRegion = findCols(/REGION|ZONA|PROVINCIA|TERRITORIO/);
+        const colsAnio = findCols(/^(ANO|ANIO|YEAR|PERIODO)$/);
 
-        for (const row of rows) {
+        // Priorizar columnas L (índice 11) y M (índice 12) si existen, según lo indicado
+        let colNumeroL = null;
+        let colFechaResM = null;
+        if (headers.length > 11 && /NUMERO|NRO|N°/i.test(norm(headers[11]))) {
+            colNumeroL = headers[11];
+        }
+        if (headers.length > 12 && /FECHA/i.test(norm(headers[12]))) {
+            colFechaResM = headers[12];
+        }
+
+        const uniqueMap = new Map();
+
+        for (let idx = 0; idx < rows.length; idx++) {
+            const row = rows[idx];
+
             const estadoTxt = colsEstado.map(c => row[c]).join(" ");
             const resultado = clasificarEstadoResuelto(estadoTxt);
-            if (!resultado) continue;
 
+            // Código de Expediente
+            let codigoExp = "";
+            for (const c of colsCodigoExp) {
+                const v = limpiar(row[c]);
+                if (v) { codigoExp = v; break; }
+            }
+            if (!codigoExp && headers.length > 0) {
+                codigoExp = limpiar(row[headers[0]]);
+            }
+
+            // Número (prioridad L, luego colsNumero)
+            let numero = "";
+            if (colNumeroL) {
+                numero = limpiar(row[colNumeroL]);
+            } else {
+                for (const c of colsNumero) {
+                    const v = limpiar(row[c]);
+                    if (v) { numero = v; break; }
+                }
+            }
+
+            // Fecha Resolución (prioridad M, luego colsFechaRes, luego genérica)
+            let fechaRes = "";
+            if (colFechaResM) {
+                fechaRes = limpiar(row[colFechaResM]);
+            } else {
+                for (const c of colsFechaRes) {
+                    const v = limpiar(row[c]);
+                    if (v) { fechaRes = v; break; }
+                }
+            }
+            if (!fechaRes) {
+                for (const c of colsFechaGen) {
+                    const v = limpiar(row[c]);
+                    if (v) { fechaRes = v; break; }
+                }
+            }
+
+            // Clave de deduplicación: Código + Fecha Res + Número (si existe)
+            // Para el caso ND-0101-2 (9 filas mismo código y misma fecha/número en L/M) => 1
+            let dedupKey = [
+                norm(codigoExp),
+                norm(fechaRes),
+                norm(numero)
+            ].join("|");
+
+            if (!codigoExp && !fechaRes && !numero) {
+                dedupKey = "ROW_" + idx;
+            }
+
+            if (uniqueMap.has(dedupKey)) {
+                const existing = uniqueMap.get(dedupKey);
+                if (!existing.resultado && resultado) {
+                    existing.resultado = resultado;
+                }
+                continue;
+            }
+
+            // Año
             let anio = null;
             for (const c of colsFechaRes) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
+            if (!anio && colFechaResM) anio = extraerAnioDeValor(row[colFechaResM]);
             if (!anio) for (const c of colsAnio) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
-            if (!anio) for (const c of colsFecha) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
-            if (!anio) continue;
+            if (!anio) for (const c of colsFechaGen) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
 
-            const tipoTxt = norm(colsTipo.map(c => row[c]).join(" "));
-            const mTipo = tipoTxt.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD|DP|SSR)\b/);
-            const tipo = mTipo ? mTipo[1] : "OTROS";
+            // Tipo desde prefijo de Código de Expediente
+            let tipo = "OTROS";
+            const codNorm = norm(codigoExp);
+            const mCod = codNorm.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD|DP|SSR)\b/);
+            if (mCod) {
+                tipo = mCod[1];
+            } else {
+                const tipoTxt = norm(colsTipo.map(c => row[c]).join(" "));
+                const mTipo = tipoTxt.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD|DP|SSR)\b/);
+                if (mTipo) tipo = mTipo[1];
+            }
 
+            // Región
             let region = "";
             for (const c of colsRegion) {
                 const v = limpiar(row[c]);
@@ -215,10 +296,27 @@
             if (!region) region = "SIN REGIÓN";
             else if (/^\d+$/.test(region)) region = "REGIÓN " + region;
 
-            r6Records.push({ anio: anio, tipo: tipo, region: region, resultado: resultado });
+            uniqueMap.set(dedupKey, {
+                anio: anio,
+                tipo: tipo,
+                region: region,
+                resultado: resultado
+            });
         }
 
-        console.log("[R6] Expedientes resueltos detectados en Excel: " + r6Records.length);
+        // Solo resueltos con año válido
+        for (const rec of uniqueMap.values()) {
+            if (!rec.resultado) continue;
+            if (!rec.anio) continue;
+            r6Records.push({
+                anio: rec.anio,
+                tipo: rec.tipo,
+                region: rec.region,
+                resultado: rec.resultado
+            });
+        }
+
+        console.log("[R6] Expedientes únicos resueltos detectados en Excel: " + r6Records.length);
     }
 
     /* ---------- fallback: agregados desde indicadores.json ---------- */
@@ -321,7 +419,6 @@
         r6AggPorTipo = {};
         r6AggPorRegion = {};
 
-        // 1) Excel
         let rows = null;
         try {
             rows = await cargarFilasExcelR6();
@@ -339,7 +436,7 @@
         }
         if (r6Records.length > 0) r6Mode = "records";
 
-        // 2) Registros en JSON
+        // Fallback JSON registros
         if (r6Mode === "none" && data && data.r6_resueltos) {
             const r6 = data.r6_resueltos;
             try {
@@ -350,23 +447,38 @@
                     Array.isArray(r6.expedientes) ? r6.expedientes :
                     Array.isArray(r6.datos) ? r6.datos : [];
 
-                for (const item of lista) {
+                const mapJson = new Map();
+
+                for (let idx = 0; idx < lista.length; idx++) {
+                    const item = lista[idx];
                     const estadoTxt = obtenerProp(item, [
                         "estado", "situacion", "estado_expediente",
                         "resultado", "estado_final", "estado_tramite", "resultado_final"
                     ]);
                     const clasif = clasificarEstadoResuelto(estadoTxt);
-                    if (!clasif) continue;
 
-                    const fecha = obtenerProp(item, [
+                    const codigo = limpiar(obtenerProp(item, [
+                        "codigo_expediente", "codigo", "cod", "expediente", "nro_expediente", "num_proceso", "nro_proceso"
+                    ]));
+                    const numero = limpiar(obtenerProp(item, ["numero", "nro", "n°", "num"]));
+                    const fecha = limpiar(obtenerProp(item, [
                         "fecha_resolucion", "fecha_resuelto", "fecha_termino",
                         "fecha_dictamen", "fecha", "fecha_doc", "f_doc"
-                    ]);
+                    ]));
+
+                    let key = [norm(codigo), norm(fecha), norm(numero)].join("|");
+                    if (!codigo && !fecha && !numero) key = "ROW_" + idx;
+
+                    if (mapJson.has(key)) {
+                        const ex = mapJson.get(key);
+                        if (!ex.resultado && clasif) ex.resultado = clasif;
+                        continue;
+                    }
+
                     const anio = extraerAnioDeValor(fecha) ||
                                  extraerAnioDeValor(obtenerProp(item, ["anio", "año", "year", "periodo"]));
-                    if (!anio) continue;
 
-                    const tipoTxt = norm(obtenerProp(item, [
+                    const tipoTxt = norm(codigo + " " + obtenerProp(item, [
                         "tipo", "codigo", "cod", "materia", "proceso", "asunto", "clasificacion"
                     ]));
                     const mTipo = tipoTxt.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|VE|VD|DP|SSR)\b/);
@@ -376,12 +488,17 @@
                     ])).toUpperCase();
                     if (!region) region = "SIN REGIÓN";
 
-                    r6Records.push({
+                    mapJson.set(key, {
                         anio: anio,
                         tipo: mTipo ? mTipo[1] : "OTROS",
                         region: region,
                         resultado: clasif
                     });
+                }
+
+                for (const rec of mapJson.values()) {
+                    if (!rec.resultado || !rec.anio) continue;
+                    r6Records.push(rec);
                 }
             } catch (e) {
                 console.warn("[R6] Error leyendo registros JSON:", e);
@@ -389,7 +506,7 @@
             if (r6Records.length > 0) r6Mode = "records";
         }
 
-        // 3) Agregados en JSON
+        // Fallback JSON agregado
         if (r6Mode === "none" && data && data.r6_resueltos) {
             try {
                 procesarR6Json(data.r6_resueltos);
@@ -529,7 +646,6 @@
 
         if (!window.Chart) return;
 
-        // Gráfico por año
         const ctxAnio = getEl("grafico_r6_anio");
         if (ctxAnio) {
             if (chartR6Anio) {
@@ -570,7 +686,6 @@
             });
         }
 
-        // Gráfico por tipo
         const ctxTipo = getEl("grafico_r6_tipo");
         if (ctxTipo) {
             if (chartR6Tipo) {
@@ -606,6 +721,57 @@
         }
     }
 
+    /* ---------- helpers R8-R11: año 2026 y desglose 2026 ---------- */
+    function obtenerResueltosAnio(obj, anio) {
+        if (!obj) return 0;
+        const a = String(anio);
+        const vals = [
+            obj["resueltos_" + a],
+            obj["resueltos" + a],
+            obj["resueltos_anio_" + a],
+            obj["resueltos" + a + "26"],
+            obj.resueltos,
+            obj.por_anio && obj.por_anio[a] ? obj.por_anio[a].resueltos : undefined,
+            obj.por_anio && obj.por_anio[a] ? obj.por_anio[a].total : undefined,
+            obj.porAnio && obj.porAnio[a] ? obj.porAnio[a].resueltos : undefined,
+            obj.porAnio && obj.porAnio[a] ? obj.porAnio[a].total : undefined
+        ];
+        for (const v of vals) {
+            if (v !== undefined && v !== null && !isNaN(Number(v))) return Number(v);
+        }
+        return 0;
+    }
+
+    function obtenerDesgloseAnio(obj, anio) {
+        if (!obj || typeof obj !== "object") return null;
+        const a = String(anio);
+        const candidatos = [
+            obj["estados_" + a],
+            obj["estados" + a],
+            obj["desglose_" + a],
+            obj["desglose" + a],
+            obj.estados_por_anio && obj.estados_por_anio[a],
+            obj.estadosPorAnio && obj.estadosPorAnio[a],
+            obj.por_anio && obj.por_anio[a] ? obj.por_anio[a].estados : undefined,
+            obj.por_anio && obj.por_anio[a],
+            obj.porAnio && obj.porAnio[a] ? obj.porAnio[a].estados : undefined,
+            obj.porAnio && obj.porAnio[a]
+        ];
+
+        for (const c of candidatos) {
+            if (c && typeof c === "object" && !Array.isArray(c)) {
+                const numericStateKeys = Object.keys(c).filter(k => {
+                    const v = c[k];
+                    return typeof v === "number" && !/^(total|resueltos|pendientes|meta)$/i.test(k);
+                });
+                if (numericStateKeys.length > 0) return c;
+            }
+        }
+
+        if (obj.estados && typeof obj.estados === "object") return obj.estados;
+        return null;
+    }
+
     /* ---------- carga de indicadores.json ---------- */
     async function obtenerIndicadores() {
         const rutas = [
@@ -624,10 +790,7 @@
                 }
 
                 const txt = await resp.text();
-                if (!txt || !txt.trim()) {
-                    console.warn("[app.js] " + ruta + " vacío");
-                    continue;
-                }
+                if (!txt || !txt.trim()) continue;
 
                 try {
                     const data = JSON.parse(txt);
@@ -656,10 +819,10 @@
 
         const d = data || {};
 
-        const generarDesgloseHTML = (estados) => {
+        const generarDesgloseHTML = (estados, etiqueta) => {
             if (!estados || !Object.keys(estados).length) return "Sin desglose";
-            return "<strong>Desglose:</strong> " +
-                Object.entries(estados).map(([k, v]) => k + ": " + v).join(" | ");
+            const pref = etiqueta ? "<strong>Desglose " + etiqueta + ":</strong> " : "<strong>Desglose:</strong> ";
+            return pref + Object.entries(estados).map(([k, v]) => k + ": " + v).join(" | ");
         };
 
         /* --- R1 CDC Y GESTIÓN --- */
@@ -718,7 +881,7 @@
                 setText("r2_total", d.r2_reconsideraciones.total || 0);
                 setText("r2_resueltos", d.r2_reconsideraciones.resueltos || 0);
                 const el = getEl("r2_desglose");
-                if (el) el.innerHTML = generarDesgloseHTML(d.r2_reconsideraciones.estados);
+                if (el) el.innerHTML = generarDesgloseHTML(d.r2_reconsideraciones.estados, "2026");
             }
         } catch (e) {
             console.error("[R2] Error:", e);
@@ -745,18 +908,24 @@
         try {
             if (d.r8_obras) {
                 const vp = d.r8_obras.VP || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
-                setText("r8_vp_total", vp.total);
-                setText("r8_vp_res", vp.resueltos);
-                setText("r8_vp_pen", vp.pendientes);
+                setText("r8_vp_res", fmtNum(obtenerResueltosAnio(vp, 2026)));
+                setText("r8_vp_total", fmtNum(vp.total || 0));
+                setText("r8_vp_pen", fmtNum(vp.pendientes || 0));
                 const elVp = getEl("r8_vp_estados");
-                if (elVp) elVp.innerHTML = generarDesgloseHTML(vp.estados);
+                if (elVp) {
+                    const des = obtenerDesgloseAnio(vp, 2026);
+                    elVp.innerHTML = des ? generarDesgloseHTML(des, "2026") : "Sin desglose 2026";
+                }
 
                 const vc = d.r8_obras.VC || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
-                setText("r8_vc_total", vc.total);
-                setText("r8_vc_res", vc.resueltos);
-                setText("r8_vc_pen", vc.pendientes);
+                setText("r8_vc_res", fmtNum(obtenerResueltosAnio(vc, 2026)));
+                setText("r8_vc_total", fmtNum(vc.total || 0));
+                setText("r8_vc_pen", fmtNum(vc.pendientes || 0));
                 const elVc = getEl("r8_vc_estados");
-                if (elVc) elVc.innerHTML = generarDesgloseHTML(vc.estados);
+                if (elVc) {
+                    const des = obtenerDesgloseAnio(vc, 2026);
+                    elVc.innerHTML = des ? generarDesgloseHTML(des, "2026") : "Sin desglose 2026";
+                }
             }
         } catch (e) {
             console.error("[R8] Error:", e);
@@ -765,11 +934,14 @@
         /* --- R9 DP --- */
         try {
             if (d.r9_dp) {
-                setText("r9_total", d.r9_dp.total);
-                setText("r9_res", d.r9_dp.resueltos);
-                setText("r9_pen", d.r9_dp.pendientes);
+                setText("r9_res", fmtNum(obtenerResueltosAnio(d.r9_dp, 2026)));
+                setText("r9_total", fmtNum(d.r9_dp.total || 0));
+                setText("r9_pen", fmtNum(d.r9_dp.pendientes || 0));
                 const el = getEl("r9_estados");
-                if (el) el.innerHTML = generarDesgloseHTML(d.r9_dp.estados);
+                if (el) {
+                    const des = obtenerDesgloseAnio(d.r9_dp, 2026);
+                    el.innerHTML = des ? generarDesgloseHTML(des, "2026") : "Sin desglose 2026";
+                }
             }
         } catch (e) {
             console.error("[R9] Error:", e);
@@ -779,25 +951,30 @@
         try {
             if (d.r11_traslados) {
                 const vt = d.r11_traslados.VT || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
-                setText("r11_vt_total", vt.total);
-                setText("r11_vt_res", vt.resueltos);
-                setText("r11_vt_pen", vt.pendientes);
+                setText("r11_vt_res", fmtNum(obtenerResueltosAnio(vt, 2026)));
+                setText("r11_vt_total", fmtNum(vt.total || 0));
+                setText("r11_vt_pen", fmtNum(vt.pendientes || 0));
                 const elVt = getEl("r11_vt_estados");
-                if (elVt) elVt.innerHTML = generarDesgloseHTML(vt.estados);
+                if (elVt) {
+                    const des = obtenerDesgloseAnio(vt, 2026);
+                    elVt.innerHTML = des ? generarDesgloseHTML(des, "2026") : "Sin desglose 2026";
+                }
 
                 const vpc = d.r11_traslados.VPC || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
-                setText("r11_vpc_total", vpc.total);
-                setText("r11_vpc_res", vpc.resueltos);
-                setText("r11_vpc_pen", vpc.pendientes);
+                setText("r11_vpc_res", fmtNum(obtenerResueltosAnio(vpc, 2026)));
+                setText("r11_vpc_total", fmtNum(vpc.total || 0));
+                setText("r11_vpc_pen", fmtNum(vpc.pendientes || 0));
                 const elVpc = getEl("r11_vpc_estados");
-                if (elVpc) elVpc.innerHTML = generarDesgloseHTML(vpc.estados);
+                if (elVpc) {
+                    const des = obtenerDesgloseAnio(vpc, 2026);
+                    elVpc.innerHTML = des ? generarDesgloseHTML(des, "2026") : "Sin desglose 2026";
+                }
             }
         } catch (e) {
             console.error("[R11] Error:", e);
         }
     }
 
-    /* ---------- inicio ---------- */
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", cargarDatos);
     } else {
