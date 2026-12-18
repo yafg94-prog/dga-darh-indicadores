@@ -42,7 +42,6 @@
         .scroll-box { max-height: 280px; overflow: auto; }
         .tabla-regiones th, .tabla-regiones td { padding: 6px 5px; font-size: 11px; }
 
-        /* Estilos R6 */
         .r6-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 15px; background: #f8f9fa; padding: 10px 14px; border-radius: 8px; border: 1px solid #e3e8ee; }
         .r6-toolbar label { font-size: 13px; font-weight: 600; color: #003366; }
         .r6-toolbar select { padding: 7px 12px; border-radius: 6px; border: 1px solid #b8c4d0; font-size: 13px; background: #fff; color: #333; min-width: 240px; }
@@ -50,6 +49,13 @@
         @media (max-width: 900px) { .r6-charts { grid-template-columns: 1fr; } }
         .r6-chart-box { background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 12px; }
         .r6-chart-box h4 { margin: 0 0 10px 0; text-align: center; color: #003366; font-size: 14px; }
+
+        .main-kpi { padding: 12px; border-left-color: #27ae60; }
+        .main-kpi h3 { font-size: 13px; }
+        .main-kpi p { font-size: 26px; color: #27ae60; }
+        .sub-kpi { padding: 8px; }
+        .sub-kpi h3 { font-size: 10px; }
+        .sub-kpi p { font-size: 15px; color: #666; }
     </style>
 </head>
 <body>
@@ -171,12 +177,10 @@
             </div>
         </div>
 
-        <!-- ==========================================
-             SECCIÓN R6: SOLO RESUELTOS (APROBADO / DENEGADO / DESISTIDO)
-             ========================================== -->
+        <!-- SECCIÓN R6 -->
         <div class="card" style="border-top-color: #9b59b6;">
             <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
-            <p class="desc">Histórico completo de expedientes que terminaron su tramitación (solo Resueltos: Aprobados, Denegados o Desistidos).</p>
+            <p class="desc">Histórico completo de expedientes únicos que terminaron su tramitación (solo Resueltos: Aprobados, Denegados o Desistidos).</p>
 
             <div class="r6-toolbar">
                 <div>
@@ -186,7 +190,7 @@
                     </select>
                 </div>
                 <div style="font-size:12px; color:#555;">
-                    Solo considera expedientes con estado final <strong>Aprobado / Denegado / Desistido</strong> y fecha de resolución.
+                    Cuenta expedientes <strong>únicos</strong> (mismo Código de Expediente + N° + Fecha Resolución = 1). Solo estado final <strong>Aprobado / Denegado / Desistido</strong>.
                 </div>
             </div>
 
@@ -232,18 +236,36 @@
                 <h2>R8: Obras (VP y VC)</h2>
 
                 <div class="title-sec">Modificación de Cauce (VP)</div>
-                <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
-                    <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r8_vp_total" style="font-size: 18px;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Resueltos (26)</h3><p id="r8_vp_res" style="font-size: 18px; color:#27ae60;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r8_vp_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
+                <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center;">
+                    <div class="stat main-kpi">
+                        <h3>Resueltos 2026</h3>
+                        <p id="r8_vp_res">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Total Histórico</h3>
+                        <p id="r8_vp_total">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Pendientes</h3>
+                        <p id="r8_vp_pen" style="color:#f39c12;">0</p>
+                    </div>
                 </div>
                 <div class="desglose" id="r8_vp_estados">Cargando...</div>
 
                 <div class="title-sec">Construcción (VC)</div>
-                <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
-                    <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r8_vc_total" style="font-size: 18px;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Resueltos (26)</h3><p id="r8_vc_res" style="font-size: 18px; color:#27ae60;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r8_vc_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
+                <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center;">
+                    <div class="stat main-kpi">
+                        <h3>Resueltos 2026</h3>
+                        <p id="r8_vc_res">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Total Histórico</h3>
+                        <p id="r8_vc_total">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Pendientes</h3>
+                        <p id="r8_vc_pen" style="color:#f39c12;">0</p>
+                    </div>
                 </div>
                 <div class="desglose" id="r8_vc_estados">Cargando...</div>
             </div>
@@ -252,10 +274,19 @@
             <div class="card" style="border-top-color: #f1c40f;">
                 <h2>R9: Reporte de DP</h2>
                 <p class="desc">Peticiones de Perfeccionamiento de Títulos.</p>
-                <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 12px; margin-top: 20px;">
-                    <div class="stat"><h3>Total</h3><p id="r9_total">0</p></div>
-                    <div class="stat"><h3>Resueltos (26)</h3><p id="r9_res" style="color:#27ae60;">0</p></div>
-                    <div class="stat"><h3>Pendientes</h3><p id="r9_pen" style="color:#f39c12;">0</p></div>
+                <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center; margin-top: 20px;">
+                    <div class="stat main-kpi">
+                        <h3>Resueltos 2026</h3>
+                        <p id="r9_res">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Total Histórico</h3>
+                        <p id="r9_total">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Pendientes</h3>
+                        <p id="r9_pen" style="color:#f39c12;">0</p>
+                    </div>
                 </div>
                 <div class="desglose" id="r9_estados">Cargando...</div>
             </div>
@@ -265,18 +296,36 @@
                 <h2>R11: Cambio Pto. Captación</h2>
 
                 <div class="title-sec">Traslado (VT)</div>
-                <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
-                    <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r11_vt_total" style="font-size: 18px;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Resueltos (26)</h3><p id="r11_vt_res" style="font-size: 18px; color:#27ae60;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r11_vt_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
+                <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center;">
+                    <div class="stat main-kpi">
+                        <h3>Resueltos 2026</h3>
+                        <p id="r11_vt_res">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Total Histórico</h3>
+                        <p id="r11_vt_total">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Pendientes</h3>
+                        <p id="r11_vt_pen" style="color:#f39c12;">0</p>
+                    </div>
                 </div>
                 <div class="desglose" id="r11_vt_estados">Cargando...</div>
 
                 <div class="title-sec">Cambio Captación (VPC)</div>
-                <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; font-size: 11px;">
-                    <div class="stat" style="padding: 10px;"><h3>Total</h3><p id="r11_vpc_total" style="font-size: 18px;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Resueltos (26)</h3><p id="r11_vpc_res" style="font-size: 18px; color:#27ae60;">0</p></div>
-                    <div class="stat" style="padding: 10px;"><h3>Pendientes</h3><p id="r11_vpc_pen" style="font-size: 18px; color:#f39c12;">0</p></div>
+                <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center;">
+                    <div class="stat main-kpi">
+                        <h3>Resueltos 2026</h3>
+                        <p id="r11_vpc_res">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Total Histórico</h3>
+                        <p id="r11_vpc_total">0</p>
+                    </div>
+                    <div class="stat sub-kpi">
+                        <h3>Pendientes</h3>
+                        <p id="r11_vpc_pen" style="color:#f39c12;">0</p>
+                    </div>
                 </div>
                 <div class="desglose" id="r11_vpc_estados">Cargando...</div>
             </div>
@@ -284,12 +333,9 @@
 
     </div>
 
-    <!-- app.js con versión para evitar caché -->
-    <script src="app.js?v=12"></script>
+    <script src="app.js?v=13"></script>
 
-    <!-- =========================================================
-         PROCESAMIENTO DIRECTO DE R3 DESDE SSD_DGA_TODAS_REGIONES_2026.csv
-         ========================================================= -->
+    <!-- PROCESAMIENTO R3 SSD -->
     <script>
     (function () {
         const CODIGOS = ["ND", "VT", "VPC", "VP", "VC", "NR", "VV", "VF", "NC", "VFEI", "PT"];
@@ -337,30 +383,17 @@
                 const ch = texto[i];
                 if (enComillas) {
                     if (ch === '"') {
-                        if (texto[i + 1] === '"') {
-                            campo += '"';
-                            i++;
-                        } else {
-                            enComillas = false;
-                        }
-                    } else {
-                        campo += ch;
-                    }
+                        if (texto[i + 1] === '"') { campo += '"'; i++; }
+                        else enComillas = false;
+                    } else campo += ch;
                 } else {
-                    if (ch === '"') {
-                        enComillas = true;
-                    } else if (ch === delimitador) {
-                        fila.push(campo);
-                        campo = "";
-                    } else if (ch === "\n") {
-                        fila.push(campo);
-                        campo = "";
+                    if (ch === '"') enComillas = true;
+                    else if (ch === delimitador) { fila.push(campo); campo = ""; }
+                    else if (ch === "\n") {
+                        fila.push(campo); campo = "";
                         if (fila.length > 1 || fila[0] !== "") filas.push(fila);
                         fila = [];
-                    } else if (ch === "\r") {
-                    } else {
-                        campo += ch;
-                    }
+                    } else if (ch !== "\r") campo += ch;
                 }
             }
             if (campo.length > 0 || fila.length > 0) {
@@ -385,7 +418,6 @@
             return data;
         }
 
-        // Filtro interno y silencioso
         function esExcluidoNoDARH(row) {
             const origen = norm(row["ORIGINADO"] || row["ORIGEN"] || "");
             const destino = norm(row["DESTINO"] || "");
@@ -396,7 +428,6 @@
             if (/FISCALIZACION|FISCALIA/.test(todo)) return true;
             if (/ORGANIZACIONES?\s+DE\s+USUARIOS|DEPARTAMENTO\s+DE\s+ORGANIZACIONES/.test(todo)) return true;
             if (/CONSERVACION|MEDIO\s+AMBIENTE/.test(todo)) return true;
-
             return false;
         }
 
@@ -439,11 +470,9 @@
 
         function actualizarR3DOM(data) {
             let totalDARH = 0;
-
             const conteoCodigo = {};
             CODIGOS.forEach(c => conteoCodigo[c] = 0);
             conteoCodigo["INDETERMINADO"] = 0;
-
             const conteoMateria = {};
             const porRegion = {};
 
@@ -460,17 +489,11 @@
 
                 const esInforme = tipoDoc.includes("INFORME TECNICO");
                 const esNumerado = !isNaN(nDoc) && nDoc > 0;
-                const es2026 =
-                    estadoFecha === "VALIDO_2026" ||
-                    /2026/.test(fDoc) ||
-                    /2026/.test(fIngreso);
+                const es2026 = estadoFecha === "VALIDO_2026" || /2026/.test(fDoc) || /2026/.test(fIngreso);
 
-                if (!esInforme || !esNumerado || !es2026 || esExcluidoNoDARH(row)) {
-                    continue;
-                }
+                if (!esInforme || !esNumerado || !es2026 || esExcluidoNoDARH(row)) continue;
 
                 totalDARH++;
-
                 const cod = obtenerCodigoDesdeAsunto(asunto);
                 if (conteoCodigo[cod] === undefined) conteoCodigo[cod] = 0;
                 conteoCodigo[cod]++;
@@ -483,7 +506,6 @@
                     CODIGOS.forEach(c => porRegion[region][c] = 0);
                     porRegion[region]["INDETERMINADO"] = 0;
                 }
-
                 porRegion[region].total++;
                 if (porRegion[region][cod] === undefined) porRegion[region][cod] = 0;
                 porRegion[region][cod]++;
@@ -549,9 +571,7 @@
             if (!resp.ok) throw new Error("HTTP " + resp.status);
             const text = await resp.text();
             if (!text || text.trim().length < 50) throw new Error("Archivo vacío");
-            if (/^\s*<!DOCTYPE/i.test(text) || /<html/i.test(text.slice(0, 300))) {
-                throw new Error("No es CSV");
-            }
+            if (/^\s*<!DOCTYPE/i.test(text) || /<html/i.test(text.slice(0, 300))) throw new Error("No es CSV");
             return text;
         }
 
@@ -566,9 +586,7 @@
                 const subpaths = ["", "docs/", "datos/", "docs/datos/"];
                 for (const b of branches) {
                     for (const sp of subpaths) {
-                        urls.push(
-                            `https://raw.githubusercontent.com/${encodeURIComponent(user)}/${encodeURIComponent(repo)}/${b}/${sp}${encodeURIComponent(filename)}`
-                        );
+                        urls.push(`https://raw.githubusercontent.com/${encodeURIComponent(user)}/${encodeURIComponent(repo)}/${b}/${sp}${encodeURIComponent(filename)}`);
                     }
                 }
             }
@@ -596,8 +614,7 @@
                         actualizarR3DOM(data);
                         return;
                     }
-                } catch (e) {
-                }
+                } catch (e) {}
             }
 
             const resumenEl = document.getElementById("r3_resumen_ssd");
