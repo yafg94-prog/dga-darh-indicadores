@@ -4,17 +4,15 @@
 (function () {
     "use strict";
 
-    /* ---------- estado R6 / R8-R11 ---------- */
     let chartR6Anio = null;
     let chartR6Tipo = null;
 
     let r6Records = [];
-    let r6Mode = "none"; // "records" | "agg" | "none"
+    let r6Mode = "none";
     let r6AggPorAnio = {};
     let r6AggPorTipo = {};
     let r6AggPorRegion = {};
 
-    // Resumen 2026 calculado desde datos_darh.xlsx para R8, R9 y R11
     let excel2026ByType = {};
 
     const RE_NO_RESUELTO = /PENDIENTE|EN\s+TRAMITE|TRAMITACION|ASIGNAD|RECIBID|INGRESAD|EN\s+PROCESO|ABIERT|SIN\s+RESOL|EN\s+REVISION|OBSERVAD|SUBSAN|EN\s+ANALISIS|EN\s+ESTUDIO|POR\s+RESOLVER|EN\s+ESPERA|EN\s+COLA|PARALIZAD|SUSPENDID|NO\s+RESUELT|EN\s+CURSO|EN\s+EVALUACION/;
@@ -69,6 +67,65 @@
             }
         }
         return "";
+    }
+
+    /* ---------- CSV parser ---------- */
+    function detectarDelimitadorCSV(texto) {
+        const primeraLinea = (texto.split(/\r?\n/)[0] || "");
+        const conteo = { ";": 0, "\t": 0, ",": 0, "|": 0 };
+        for (const ch of primeraLinea) {
+            if (ch in conteo) conteo[ch]++;
+        }
+        const ordenado = Object.entries(conteo).sort((a, b) => b[1] - a[1]);
+        return ordenado[0][1] > 0 ? ordenado[0][0] : ";";
+    }
+
+    function parseCSVApp(texto, delimitador) {
+        if (!texto) return [];
+        if (texto.charCodeAt(0) === 0xFEFF) texto = texto.slice(1);
+
+        const filas = [];
+        let fila = [];
+        let campo = "";
+        let enComillas = false;
+
+        for (let i = 0; i < texto.length; i++) {
+            const ch = texto[i];
+            if (enComillas) {
+                if (ch === '"') {
+                    if (texto[i + 1] === '"') { campo += '"'; i++; }
+                    else enComillas = false;
+                } else campo += ch;
+            } else {
+                if (ch === '"') enComillas = true;
+                else if (ch === delimitador) { fila.push(campo); campo = ""; }
+                else if (ch === "\n") {
+                    fila.push(campo); campo = "";
+                    if (fila.length > 1 || fila[0] !== "") filas.push(fila);
+                    fila = [];
+                } else if (ch !== "\r") campo += ch;
+            }
+        }
+        if (campo.length > 0 || fila.length > 0) {
+            fila.push(campo);
+            if (fila.length > 1 || fila[0] !== "") filas.push(fila);
+        }
+
+        if (filas.length < 2) return [];
+
+        const headers = filas[0].map(h => claveCol(h));
+        const data = [];
+
+        for (let f = 1; f < filas.length; f++) {
+            const cols = filas[f];
+            if (cols.length === 1 && !cols[0].trim()) continue;
+            const obj = {};
+            for (let c = 0; c < headers.length; c++) {
+                obj[headers[c]] = cols[c] !== undefined ? limpiar(cols[c]) : "";
+            }
+            data.push(obj);
+        }
+        return data;
     }
 
     /* ---------- clasificación de estados ---------- */
@@ -132,7 +189,7 @@
         return null;
     }
 
-    /* ---------- normalización de compuesto L (Número R) y M (Fecha Res) ---------- */
+    /* ---------- normalización compuesto L-M ---------- */
     function normalizarNumeroClave(valor) {
         const s = limpiar(valor).toUpperCase();
         if (!s) return "";
@@ -143,7 +200,6 @@
         if (valor === null || valor === undefined || valor === "") return "";
 
         if (typeof valor === "number") {
-            // Serial de Excel (ej: 35549 -> 1997-04-29)
             if (valor > 20000 && valor < 60000) {
                 const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(valor) * 86400000);
                 const y = d.getUTCFullYear();
@@ -164,7 +220,6 @@
         const txt = limpiar(valor);
         if (!txt) return "";
 
-        // dd-mm-yyyy o dd/mm/yyyy
         let m = txt.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
         if (m) {
             const day = String(Number(m[1])).padStart(2, "0");
@@ -172,7 +227,6 @@
             return `${m[3]}-${mes}-${day}`;
         }
 
-        // yyyy-mm-dd o yyyy/mm/dd
         m = txt.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
         if (m) {
             const mes = String(Number(m[2])).padStart(2, "0");
@@ -185,10 +239,7 @@
 
     /* ---------- lectura Excel ---------- */
     async function cargarFilasExcelR6() {
-        if (!window.XLSX || !XLSX.read) {
-            console.warn("[R6] SheetJS (XLSX) no está disponible.");
-            return null;
-        }
+        if (!window.XLSX || !XLSX.read) return null;
 
         const rutas = [
             "datos_darh.xlsx",
@@ -229,12 +280,8 @@
                     console.log("[Excel] Usando primera hoja de datos_darh.xlsx (" + rows0.length + " filas)");
                     return rows0;
                 }
-            } catch (e) {
-                console.warn("[Excel] No se pudo leer " + ruta + ": " + (e && e.message ? e.message : e));
-            }
+            } catch (e) {}
         }
-
-        console.warn("[Excel] No se encontró datos_darh.xlsx.");
         return null;
     }
 
@@ -266,7 +313,6 @@
         const colsRegion = findCols(/REGION|ZONA|PROVINCIA|TERRITORIO/);
         const colsAnio = findCols(/^(ANO|ANIO|YEAR|PERIODO)$/);
 
-        // Columna L (Número Resolución) y Columna M (Fecha Resolución)
         let colL = null;
         const colsNumRes = findCols(/NUMERO.*R|NUMERO.*RES|NRO.*RES|NUM.*RESOL/);
         if (colsNumRes.length > 0) colL = colsNumRes[0];
@@ -279,10 +325,7 @@
 
         const colA = headers.length > 0 ? headers[0] : null;
 
-        // Mapa para R6 (deduplicado por compuesto L-M, igual que Excel L & "-" & M)
         const uniqueMapR6 = new Map();
-
-        // Mapa para R8-R11 2026 (mantiene criterio anterior)
         const uniqueMapEx2026 = new Map();
 
         for (let idx = 0; idx < rows.length; idx++) {
@@ -291,7 +334,6 @@
             const estadoTxt = colsEstado.map(c => row[c]).join(" ");
             const resultado = clasificarEstadoResuelto(estadoTxt);
 
-            // Código expediente (Col A o detectada)
             let codigoExp = colA ? limpiar(row[colA]) : "";
             if (!codigoExp) {
                 for (const c of colsCodigoExp) {
@@ -300,14 +342,12 @@
                 }
             }
 
-            // Número y Fecha Resolución (L y M)
             const numeroRaw = colL ? row[colL] : "";
             const fechaResRaw = colM ? row[colM] : "";
 
             const numKey = normalizarNumeroClave(numeroRaw);
             const fechaKey = normalizarFechaClave(fechaResRaw);
 
-            // Año asociado al registro: prioridad M -> colsFechaRes -> colsAnio -> colsFechaGen
             let anio = extraerAnioDeValor(fechaResRaw);
             if (!anio) {
                 for (const c of colsFechaRes) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
@@ -319,7 +359,6 @@
                 for (const c of colsFechaGen) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
             }
 
-            // Tipo
             let tipo = "OTROS";
             const codNorm = norm(codigoExp);
             const mCod = codNorm.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|DP|VE|VD|SSR)\b/);
@@ -331,7 +370,6 @@
                 if (mTipo) tipo = mTipo[1];
             }
 
-            // Región
             let region = "";
             for (const c of colsRegion) {
                 const v = limpiar(row[c]);
@@ -340,17 +378,11 @@
             if (!region) region = "SIN REGIÓN";
             else if (/^\d+$/.test(region)) region = "REGIÓN " + region;
 
-            /* ---------- 1) Deduplicación R6: compuesto L-M (Número-Fecha) ---------- */
             let r6Key;
-            if (numKey && fechaKey) {
-                r6Key = numKey + "-" + fechaKey;
-            } else if (numKey) {
-                r6Key = numKey + "-SIN_FECHA";
-            } else if (codigoExp) {
-                r6Key = "EXP|" + norm(codigoExp);
-            } else {
-                r6Key = "ROW|" + idx;
-            }
+            if (numKey && fechaKey) r6Key = numKey + "-" + fechaKey;
+            else if (numKey) r6Key = numKey + "-SIN_FECHA";
+            else if (codigoExp) r6Key = "EXP|" + norm(codigoExp);
+            else r6Key = "ROW|" + idx;
 
             if (uniqueMapR6.has(r6Key)) {
                 const ex = uniqueMapR6.get(r6Key);
@@ -367,7 +399,6 @@
                 });
             }
 
-            /* ---------- 2) Respaldo para R8-R11 2026 (sin alterar su lógica) ---------- */
             let oldKey = [norm(codigoExp), fechaKey || norm(fechaResRaw), numKey].join("|");
             if (!codigoExp && !fechaKey && !numKey) oldKey = "ROW|" + idx;
 
@@ -384,7 +415,6 @@
             }
         }
 
-        // Poblar R6 solo con registros únicos asociados a un año válido
         for (const rec of uniqueMapR6.values()) {
             if (!rec.resultado || !rec.anio) continue;
             r6Records.push({
@@ -395,7 +425,6 @@
             });
         }
 
-        // Poblar resumen 2026 para R8/R9/R11
         for (const rec of uniqueMapEx2026.values()) {
             if (!rec.resultado || Number(rec.anio) !== 2026) continue;
 
@@ -408,9 +437,6 @@
             excel2026ByType[bucket].estados_2026[lbl] =
                 (excel2026ByType[bucket].estados_2026[lbl] || 0) + 1;
         }
-
-        console.log("[R6] Expedientes únicos resueltos (compuesto L-M) detectados: " + r6Records.length);
-        console.log("[Excel 2026] Resumen por tipo (R8-R11):", excel2026ByType);
     }
 
     /* ---------- fallback: agregados desde indicadores.json ---------- */
@@ -505,7 +531,7 @@
         }
     }
 
-    /* ---------- R6: inicialización ---------- */
+    /* ---------- R6 init ---------- */
     async function inicializarR6(data) {
         r6Records = [];
         r6Mode = "none";
@@ -516,21 +542,17 @@
         let rows = null;
         try {
             rows = await cargarFilasExcelR6();
-        } catch (e) {
-            console.warn("[R6] Error cargando Excel:", e);
-        }
+        } catch (e) {}
 
         if (rows && rows.length) {
             try {
                 procesarFilasExcelR6(rows);
             } catch (e) {
-                console.error("[R6] Error procesando Excel:", e);
                 r6Records = [];
             }
         }
         if (r6Records.length > 0) r6Mode = "records";
 
-        // Fallback JSON registros (también deduplicado por compuesto si viene detalle)
         if (r6Mode === "none" && data && data.r6_resueltos) {
             const r6 = data.r6_resueltos;
             try {
@@ -600,27 +622,17 @@
                     if (!rec.resultado || !rec.anio) continue;
                     r6Records.push(rec);
                 }
-            } catch (e) {
-                console.warn("[R6] Error leyendo registros JSON:", e);
-            }
+            } catch (e) {}
             if (r6Records.length > 0) r6Mode = "records";
         }
 
-        // Fallback JSON agregado
         if (r6Mode === "none" && data && data.r6_resueltos) {
             try {
                 procesarR6Json(data.r6_resueltos);
                 if (Object.keys(r6AggPorAnio).length || Object.keys(r6AggPorTipo).length) {
                     r6Mode = "agg";
-                    console.warn("[R6] Usando agregados de indicadores.json.");
                 }
-            } catch (e) {
-                console.warn("[R6] Error procesando agregados JSON:", e);
-            }
-        }
-
-        if (r6Mode === "none") {
-            console.warn("[R6] No se encontraron datos de resueltos ni en Excel ni en JSON.");
+            } catch (e) {}
         }
 
         poblarRegionesR6();
@@ -821,6 +833,159 @@
         }
     }
 
+    /* ---------- R2: Reconsideraciones DARH con respuestas, pendientes y regiones ---------- */
+    function esDARHReconsideracion(row) {
+        const clasif = norm(row["CLASIFICACIONDARH"] || "");
+        const destino = norm(row["DESTINO"] || "");
+        const origen = norm(row["ORIGINADO"] || "");
+        const asunto = norm(row["ASUNTO"] || "");
+        const codigos = norm(row["CODIGOSEXPEDIENTE"] || "");
+        const evidencias = norm(row["EVIDENCIAS"] || "");
+
+        // Excluir Fiscalización / FD / FO / FI salvo que el sistema lo marque como RELACIONADO_DARH
+        const esFiscalizacion = /FISCALIZACION|FISCALIA/.test(destino + " " + origen);
+        const soloCodigosNoDARH = /\b(FD|FO|FI)-\d/.test(codigos + " " + asunto) &&
+            !/\b(ND|NR|VP|VPC|VC|VT|PT)-\d/.test(codigos + " " + asunto);
+
+        if ((esFiscalizacion || soloCodigosNoDARH) && !clasif.includes("RELACIONADO_DARH")) {
+            return false;
+        }
+
+        if (clasif.includes("RELACIONADO_DARH")) return true;
+
+        // Respaldo si no trae clasificación explícita
+        if (!clasif) {
+            if (/DARH|ADMINISTRACION\s+(DE\s+|Y\s+)?RECURSOS\s+HIDRICOS/.test(destino + " " + origen + " " + evidencias)) {
+                return true;
+            }
+            if (/\b(ND|NR|VP|VPC|VC|VT|PT)-\d/.test(codigos + " " + asunto)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    async function cargarReconsideracionesR2(data) {
+        const rutas = [
+            "SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "./SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "datos/SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "../SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "SSD_NACIONAL_RECONSIDERACIONES_2026.csv",
+            "./SSD_NACIONAL_RECONSIDERACIONES_2026.csv"
+        ];
+
+        let rows = null;
+        let rutaUsada = "";
+
+        for (const ruta of rutas) {
+            try {
+                const resp = await fetch(ruta + "?t=" + Date.now(), { cache: "no-store" });
+                if (!resp.ok) continue;
+
+                const txt = await resp.text();
+                if (!txt || txt.trim().length < 50) continue;
+                if (/^\s*<!DOCTYPE/i.test(txt) || /<html/i.test(txt.slice(0, 300))) continue;
+
+                const delim = detectarDelimitadorCSV(txt);
+                const parsed = parseCSVApp(txt, delim);
+                if (parsed.length > 0) {
+                    rows = parsed;
+                    rutaUsada = ruta;
+                    console.log("[R2] Planilla cargada desde " + ruta + " (" + parsed.length + " filas)");
+                    break;
+                }
+            } catch (e) {}
+        }
+
+        if (!rows || !rows.length) {
+            const el = getEl("r2_desglose");
+            if (el && (!data || !data.r2_reconsideraciones)) {
+                el.innerHTML = `<span style="color:#c0392b;">No se pudo cargar <strong>SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv</strong>.</span>`;
+            }
+            return;
+        }
+
+        const unique = new Set();
+        const porRegion = {};
+        const porTipo = {};
+        let totalDARH = 0;
+        let resueltosDARH = 0;
+        let pendientesDARH = 0;
+
+        for (const row of rows) {
+            const tipoDoc = norm(row["TIPODOC"] || "");
+            if (tipoDoc && !tipoDoc.includes("RECURSO DE RECONSIDERACION")) continue;
+
+            const nProc = limpiar(row["NPROC"] || "");
+            const nOP = limpiar(row["NOP"] || "");
+            const region = limpiar(row["REGION"] || "Sin región");
+            const key = `${norm(nProc)}|${norm(nOP)}|${norm(region)}`;
+
+            if (nProc && unique.has(key)) continue;
+            if (nProc) unique.add(key);
+
+            if (!esDARHReconsideracion(row)) continue;
+
+            totalDARH++;
+
+            const tieneResp = norm(row["TIENERESPUESTA"] || "") === "SI" ||
+                              Number(String(row["CANTIDADRESPUESTAS"] || "0").replace(/\D/g, "")) > 0;
+
+            if (tieneResp) resueltosDARH++;
+            else pendientesDARH++;
+
+            if (!porRegion[region]) {
+                porRegion[region] = { total: 0, resueltos: 0, pendientes: 0 };
+            }
+            porRegion[region].total++;
+            if (tieneResp) porRegion[region].resueltos++;
+            else porRegion[region].pendientes++;
+
+            const codigos = limpiar(row["CODIGOSEXPEDIENTE"] || "");
+            const asunto = limpiar(row["ASUNTO"] || "");
+            const mCod = norm(codigos + " " + asunto).match(/\b(VPC|VP|VC|VT|ND|NR|PT|NI|VV|VF|VE|VD)\b/);
+            const tipo = mCod ? mCod[1] : "OTRO_DARH";
+            porTipo[tipo] = (porTipo[tipo] || 0) + 1;
+        }
+
+        setText("r2_total", fmtNum(totalDARH));
+        setText("r2_resueltos", fmtNum(resueltosDARH));
+        setText("r2_pendientes", fmtNum(pendientesDARH));
+
+        const partesTipo = Object.entries(porTipo)
+            .sort((a, b) => b[1] - a[1])
+            .map(([t, n]) => `<strong>${t}:</strong> ${n}`)
+            .join(" | ");
+
+        const elDes = getEl("r2_desglose");
+        if (elDes) {
+            elDes.innerHTML = `
+                <strong>Total Ingresos Reconsideración DARH 2026:</strong> ${fmtNum(totalDARH)} 
+                &nbsp;|&nbsp; <strong>Resueltos / Con Respuesta:</strong> ${fmtNum(resueltosDARH)} 
+                &nbsp;|&nbsp; <strong>Pendientes / Sin Respuesta:</strong> ${fmtNum(pendientesDARH)}<br>
+                <span style="display:inline-block; margin-top:4px;"><strong>Por Código DARH:</strong> ${partesTipo || "Sin datos"}</span>
+            `;
+        }
+
+        const tbodyReg = getEl("r2_tbody_regiones");
+        if (tbodyReg) {
+            const filas = Object.entries(porRegion)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([reg, o]) => `
+                    <tr>
+                        <td style="text-align:left;">${reg}</td>
+                        <td><strong>${o.total}</strong></td>
+                        <td style="color:#27ae60; font-weight:600;">${o.resueltos}</td>
+                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
+                    </tr>
+                `).join("");
+
+            tbodyReg.innerHTML = filas || `<tr><td colspan="4">Sin registros DARH</td></tr>`;
+        }
+    }
+
     /* ---------- helpers R8-R11 ---------- */
     function obtenerResueltosAnio(obj, anio, tipoKey) {
         if (obj && typeof obj === "object") {
@@ -878,7 +1043,7 @@
         return null;
     }
 
-    /* ---------- carga de indicadores.json ---------- */
+    /* ---------- carga indicadores.json ---------- */
     async function obtenerIndicadores() {
         const rutas = [
             "indicadores.json",
@@ -890,10 +1055,7 @@
         for (const ruta of rutas) {
             try {
                 const resp = await fetch(ruta + "?t=" + Date.now(), { cache: "no-store" });
-                if (!resp.ok) {
-                    console.warn("[app.js] No se pudo cargar " + ruta + " (HTTP " + resp.status + ")");
-                    continue;
-                }
+                if (!resp.ok) continue;
 
                 const txt = await resp.text();
                 if (!txt || !txt.trim()) continue;
@@ -905,9 +1067,7 @@
                 } catch (e) {
                     console.error("[app.js] JSON inválido en " + ruta + ": " + e.message);
                 }
-            } catch (e) {
-                console.warn("[app.js] Error de red al cargar " + ruta + ": " + (e && e.message ? e.message : e));
-            }
+            } catch (e) {}
         }
 
         return null;
@@ -916,13 +1076,6 @@
     /* ---------- carga general ---------- */
     async function cargarDatos() {
         const data = await obtenerIndicadores();
-
-        if (data) {
-            setText("fecha", data.fecha_actualizacion || "Sin fecha");
-        } else {
-            setText("fecha", "Error al cargar indicadores.json");
-        }
-
         const d = data || {};
 
         const generarDesgloseHTML = (estados, etiqueta) => {
@@ -934,8 +1087,22 @@
         /* --- R1 CDC Y GESTIÓN --- */
         try {
             if (d.r1_cdc) {
-                const meta = d.r1_cdc.meta_anual || 9550;
-                const resueltos = d.r1_cdc.resueltos_2026 || 0;
+                const meta = Number(d.r1_cdc.meta_anual) || 9550;
+                const c1 = Number(d.r1_cdc.c1_t2anios) || 0;
+                const c2 = Number(d.r1_cdc.c2_ssr) || 0;
+                const c3 = Number(d.r1_cdc.c3_volumen) || 0;
+                const c4 = Number(d.r1_cdc.c4_obras) || 0;
+
+                let totalComp = c1 + c2 + c3 + c4;
+
+                let sumaRegiones = 0;
+                const porRegion = d.r1_cdc.por_region || {};
+                Object.values(porRegion).forEach(r => {
+                    const log = (r && r.logrado) || {};
+                    sumaRegiones += Number(log.Total || log["Total"] || 0) || 0;
+                });
+
+                let resueltos = totalComp > 0 ? totalComp : (sumaRegiones > 0 ? sumaRegiones : (Number(d.r1_cdc.resueltos_2026) || 0));
                 const porcentaje = Math.min((resueltos / meta) * 100, 100).toFixed(2);
 
                 const barra = getEl("barra-meta");
@@ -943,38 +1110,36 @@
                     barra.style.width = porcentaje + "%";
                     barra.textContent = porcentaje + "%";
                 }
-                setText("resueltos-meta", resueltos);
+                setText("resueltos-meta", fmtNum(resueltos));
 
-                setText("c1", d.r1_cdc.c1_t2anios || 0);
-                setText("c2", d.r1_cdc.c2_ssr || 0);
-                setText("c3", d.r1_cdc.c3_volumen || 0);
-                setText("c4", d.r1_cdc.c4_obras || 0);
+                setText("c1", fmtNum(c1));
+                setText("c2", fmtNum(c2));
+                setText("c3", fmtNum(c3));
+                setText("c4", fmtNum(c4));
 
                 const tbody = getEl("tbody-regiones");
                 if (tbody) {
                     tbody.innerHTML = "";
-                    if (d.r1_cdc.por_region) {
-                        Object.keys(d.r1_cdc.por_region).sort((a, b) => a - b).forEach(region => {
-                            const r = d.r1_cdc.por_region[region];
-                            const log = r.logrado || { "t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0 };
-                            const mta = r.meta || { "t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0 };
+                    Object.keys(porRegion).sort((a, b) => Number(a) - Number(b)).forEach(region => {
+                        const r = porRegion[region];
+                        const log = (r && r.logrado) || { "t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0 };
+                        const mta = (r && r.meta) || { "t>2": 0, "SSR": 0, "Volumen": 0, "Obras": 0, "Total": 0 };
 
-                            const avanceRegion = mta.Total > 0
-                                ? ((log.Total / mta.Total) * 100).toFixed(1) + "%"
-                                : "N/A";
-                            const colorAvance = mta.Total > 0 && log.Total >= mta.Total ? "#27ae60" : "#333";
+                        const avanceRegion = mta.Total > 0
+                            ? ((log.Total / mta.Total) * 100).toFixed(1) + "%"
+                            : "N/A";
+                        const colorAvance = mta.Total > 0 && log.Total >= mta.Total ? "#27ae60" : "#333";
 
-                            tbody.innerHTML += "<tr>" +
-                                "<td><strong>" + region + "</strong></td>" +
-                                "<td>" + log["t>2"] + " / " + mta["t>2"] + "</td>" +
-                                "<td>" + log["Obras"] + " / " + mta["Obras"] + "</td>" +
-                                "<td>" + log["SSR"] + " / " + mta["SSR"] + "</td>" +
-                                "<td>" + log["Volumen"] + " / " + mta["Volumen"] + "</td>" +
-                                "<td><strong>" + log["Total"] + " / " + mta["Total"] + "</strong></td>" +
-                                '<td style="color:' + colorAvance + '; font-weight:bold;">' + avanceRegion + "</td>" +
-                                "</tr>";
-                        });
-                    }
+                        tbody.innerHTML += "<tr>" +
+                            "<td><strong>" + region + "</strong></td>" +
+                            "<td>" + (log["t>2"] || 0) + " / " + (mta["t>2"] || 0) + "</td>" +
+                            "<td>" + (log["Obras"] || 0) + " / " + (mta["Obras"] || 0) + "</td>" +
+                            "<td>" + (log["SSR"] || 0) + " / " + (mta["SSR"] || 0) + "</td>" +
+                            "<td>" + (log["Volumen"] || 0) + " / " + (mta["Volumen"] || 0) + "</td>" +
+                            "<td><strong>" + (log["Total"] || 0) + " / " + (mta["Total"] || 0) + "</strong></td>" +
+                            '<td style="color:' + colorAvance + '; font-weight:bold;">' + avanceRegion + "</td>" +
+                            "</tr>";
+                    });
                 }
             }
         } catch (e) {
@@ -986,9 +1151,15 @@
             if (d.r2_reconsideraciones) {
                 setText("r2_total", d.r2_reconsideraciones.total || 0);
                 setText("r2_resueltos", d.r2_reconsideraciones.resueltos || 0);
+                if (d.r2_reconsideraciones.pendientes !== undefined) {
+                    setText("r2_pendientes", d.r2_reconsideraciones.pendientes || 0);
+                }
                 const el = getEl("r2_desglose");
-                if (el) el.innerHTML = generarDesgloseHTML(d.r2_reconsideraciones.estados, "2026");
+                if (el && !el.innerHTML.includes("Total Ingresos")) {
+                    el.innerHTML = generarDesgloseHTML(d.r2_reconsideraciones.estados, "2026");
+                }
             }
+            await cargarReconsideracionesR2(d);
         } catch (e) {
             console.error("[R2] Error:", e);
         }
@@ -1003,7 +1174,7 @@
             console.error("[R3/R4] Error:", e);
         }
 
-        /* --- R6 + carga Excel --- */
+        /* --- R6 --- */
         try {
             await inicializarR6(d);
         } catch (e) {
