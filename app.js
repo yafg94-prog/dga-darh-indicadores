@@ -132,6 +132,57 @@
         return null;
     }
 
+    /* ---------- normalización de compuesto L (Número R) y M (Fecha Res) ---------- */
+    function normalizarNumeroClave(valor) {
+        const s = limpiar(valor).toUpperCase();
+        if (!s) return "";
+        return /^\d+$/.test(s) ? String(Number(s)) : s;
+    }
+
+    function normalizarFechaClave(valor) {
+        if (valor === null || valor === undefined || valor === "") return "";
+
+        if (typeof valor === "number") {
+            // Serial de Excel (ej: 35549 -> 1997-04-29)
+            if (valor > 20000 && valor < 60000) {
+                const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(valor) * 86400000);
+                const y = d.getUTCFullYear();
+                const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+                const day = String(d.getUTCDate()).padStart(2, "0");
+                return `${y}-${m}-${day}`;
+            }
+            if (valor >= 1900 && valor <= 2100) return String(valor);
+        }
+
+        if (valor instanceof Date && !isNaN(valor.getTime())) {
+            const y = valor.getUTCFullYear();
+            const m = String(valor.getUTCMonth() + 1).padStart(2, "0");
+            const day = String(valor.getUTCDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        }
+
+        const txt = limpiar(valor);
+        if (!txt) return "";
+
+        // dd-mm-yyyy o dd/mm/yyyy
+        let m = txt.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (m) {
+            const day = String(Number(m[1])).padStart(2, "0");
+            const mes = String(Number(m[2])).padStart(2, "0");
+            return `${m[3]}-${mes}-${day}`;
+        }
+
+        // yyyy-mm-dd o yyyy/mm/dd
+        m = txt.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+        if (m) {
+            const mes = String(Number(m[2])).padStart(2, "0");
+            const day = String(Number(m[3])).padStart(2, "0");
+            return `${m[1]}-${mes}-${day}`;
+        }
+
+        return txt.toUpperCase();
+    }
+
     /* ---------- lectura Excel ---------- */
     async function cargarFilasExcelR6() {
         if (!window.XLSX || !XLSX.read) {
@@ -215,21 +266,32 @@
         const colsRegion = findCols(/REGION|ZONA|PROVINCIA|TERRITORIO/);
         const colsAnio = findCols(/^(ANO|ANIO|YEAR|PERIODO)$/);
 
-        // Columnas L (índice 11) y M (índice 12) según planilla DARH
-        const colL = headers.length > 11 ? headers[11] : null;
-        const colM = headers.length > 12 ? headers[12] : null;
+        // Columna L (Número Resolución) y Columna M (Fecha Resolución)
+        let colL = null;
+        const colsNumRes = findCols(/NUMERO.*R|NUMERO.*RES|NRO.*RES|NUM.*RESOL/);
+        if (colsNumRes.length > 0) colL = colsNumRes[0];
+        else if (headers.length > 11) colL = headers[11];
+
+        let colM = null;
+        const colsFechaResM = findCols(/FECHA.*RES|FECHA.*RESOL|FECHA.*DICTAMEN/);
+        if (colsFechaResM.length > 0) colM = colsFechaResM[0];
+        else if (headers.length > 12) colM = headers[12];
+
         const colA = headers.length > 0 ? headers[0] : null;
 
-        const uniqueMap = new Map();
+        // Mapa para R6 (deduplicado por compuesto L-M, igual que Excel L & "-" & M)
+        const uniqueMapR6 = new Map();
+
+        // Mapa para R8-R11 2026 (mantiene criterio anterior)
+        const uniqueMapEx2026 = new Map();
 
         for (let idx = 0; idx < rows.length; idx++) {
             const row = rows[idx];
 
-            // Estado
             const estadoTxt = colsEstado.map(c => row[c]).join(" ");
             const resultado = clasificarEstadoResuelto(estadoTxt);
 
-            // Código de Expediente (prioridad Col A, luego detectadas)
+            // Código expediente (Col A o detectada)
             let codigoExp = colA ? limpiar(row[colA]) : "";
             if (!codigoExp) {
                 for (const c of colsCodigoExp) {
@@ -238,46 +300,15 @@
                 }
             }
 
-            // Número resolución: prioridad Col L
-            let numero = colL ? limpiar(row[colL]) : "";
+            // Número y Fecha Resolución (L y M)
+            const numeroRaw = colL ? row[colL] : "";
+            const fechaResRaw = colM ? row[colM] : "";
 
-            // Fecha resolución: prioridad Col M, luego FechaRes, luego FechaGen
-            let fechaRes = colM ? limpiar(row[colM]) : "";
-            if (!fechaRes) {
-                for (const c of colsFechaRes) {
-                    const v = limpiar(row[c]);
-                    if (v) { fechaRes = v; break; }
-                }
-            }
-            if (!fechaRes) {
-                for (const c of colsFechaGen) {
-                    const v = limpiar(row[c]);
-                    if (v) { fechaRes = v; break; }
-                }
-            }
+            const numKey = normalizarNumeroClave(numeroRaw);
+            const fechaKey = normalizarFechaClave(fechaResRaw);
 
-            // Clave única: Código + Fecha Resolución (M) + Número (L)
-            // Evita contar 9 veces ND-0101-2 si L y M son iguales en sus 9 filas
-            let dedupKey = [
-                norm(codigoExp),
-                norm(fechaRes),
-                norm(numero)
-            ].join("|");
-
-            if (!codigoExp && !fechaRes && !numero) {
-                dedupKey = "ROW_" + idx;
-            }
-
-            if (uniqueMap.has(dedupKey)) {
-                const existing = uniqueMap.get(dedupKey);
-                if (!existing.resultado && resultado) {
-                    existing.resultado = resultado;
-                }
-                continue;
-            }
-
-            // Año: primero desde M / colsFechaRes, luego colsAnio, luego colsFechaGen
-            let anio = extraerAnioDeValor(fechaRes);
+            // Año asociado al registro: prioridad M -> colsFechaRes -> colsAnio -> colsFechaGen
+            let anio = extraerAnioDeValor(fechaResRaw);
             if (!anio) {
                 for (const c of colsFechaRes) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
             }
@@ -288,7 +319,7 @@
                 for (const c of colsFechaGen) { anio = extraerAnioDeValor(row[c]); if (anio) break; }
             }
 
-            // Tipo desde prefijo del Código de Expediente
+            // Tipo
             let tipo = "OTROS";
             const codNorm = norm(codigoExp);
             const mCod = codNorm.match(/\b(VPC|VP|VC|VT|ND|NR|NV|VF|VV|NC|VFEI|PT|DP|VE|VD|SSR)\b/);
@@ -309,39 +340,77 @@
             if (!region) region = "SIN REGIÓN";
             else if (/^\d+$/.test(region)) region = "REGIÓN " + region;
 
-            uniqueMap.set(dedupKey, {
-                anio: anio,
-                tipo: tipo,
-                region: region,
-                resultado: resultado
-            });
+            /* ---------- 1) Deduplicación R6: compuesto L-M (Número-Fecha) ---------- */
+            let r6Key;
+            if (numKey && fechaKey) {
+                r6Key = numKey + "-" + fechaKey;
+            } else if (numKey) {
+                r6Key = numKey + "-SIN_FECHA";
+            } else if (codigoExp) {
+                r6Key = "EXP|" + norm(codigoExp);
+            } else {
+                r6Key = "ROW|" + idx;
+            }
+
+            if (uniqueMapR6.has(r6Key)) {
+                const ex = uniqueMapR6.get(r6Key);
+                if (!ex.resultado && resultado) ex.resultado = resultado;
+                if (!ex.anio && anio) ex.anio = anio;
+                if ((!ex.tipo || ex.tipo === "OTROS") && tipo !== "OTROS") ex.tipo = tipo;
+                if ((!ex.region || ex.region === "SIN REGIÓN") && region) ex.region = region;
+            } else {
+                uniqueMapR6.set(r6Key, {
+                    anio: anio,
+                    tipo: tipo,
+                    region: region,
+                    resultado: resultado
+                });
+            }
+
+            /* ---------- 2) Respaldo para R8-R11 2026 (sin alterar su lógica) ---------- */
+            let oldKey = [norm(codigoExp), fechaKey || norm(fechaResRaw), numKey].join("|");
+            if (!codigoExp && !fechaKey && !numKey) oldKey = "ROW|" + idx;
+
+            if (!uniqueMapEx2026.has(oldKey)) {
+                uniqueMapEx2026.set(oldKey, {
+                    anio: anio,
+                    tipo: tipo,
+                    region: region,
+                    resultado: resultado
+                });
+            } else {
+                const ex2 = uniqueMapEx2026.get(oldKey);
+                if (!ex2.resultado && resultado) ex2.resultado = resultado;
+            }
         }
 
-        // Consolidar resueltos y resumen 2026 por tipo para R8 / R9 / R11
-        for (const rec of uniqueMap.values()) {
+        // Poblar R6 solo con registros únicos asociados a un año válido
+        for (const rec of uniqueMapR6.values()) {
             if (!rec.resultado || !rec.anio) continue;
-
             r6Records.push({
                 anio: rec.anio,
                 tipo: rec.tipo,
                 region: rec.region,
                 resultado: rec.resultado
             });
-
-            if (Number(rec.anio) === 2026) {
-                let bucket = rec.tipo;
-                if (bucket === "PT") bucket = "DP"; // DP / PT -> R9
-                if (!excel2026ByType[bucket]) bucket = "OTROS";
-
-                excel2026ByType[bucket].resueltos_2026++;
-                const lbl = etiquetaEstadoFemenina(rec.resultado);
-                excel2026ByType[bucket].estados_2026[lbl] =
-                    (excel2026ByType[bucket].estados_2026[lbl] || 0) + 1;
-            }
         }
 
-        console.log("[R6] Expedientes únicos resueltos detectados en Excel: " + r6Records.length);
-        console.log("[Excel 2026] Resumen por tipo:", excel2026ByType);
+        // Poblar resumen 2026 para R8/R9/R11
+        for (const rec of uniqueMapEx2026.values()) {
+            if (!rec.resultado || Number(rec.anio) !== 2026) continue;
+
+            let bucket = rec.tipo;
+            if (bucket === "PT") bucket = "DP";
+            if (!excel2026ByType[bucket]) bucket = "OTROS";
+
+            excel2026ByType[bucket].resueltos_2026++;
+            const lbl = etiquetaEstadoFemenina(rec.resultado);
+            excel2026ByType[bucket].estados_2026[lbl] =
+                (excel2026ByType[bucket].estados_2026[lbl] || 0) + 1;
+        }
+
+        console.log("[R6] Expedientes únicos resueltos (compuesto L-M) detectados: " + r6Records.length);
+        console.log("[Excel 2026] Resumen por tipo (R8-R11):", excel2026ByType);
     }
 
     /* ---------- fallback: agregados desde indicadores.json ---------- */
@@ -461,7 +530,7 @@
         }
         if (r6Records.length > 0) r6Mode = "records";
 
-        // Fallback JSON registros
+        // Fallback JSON registros (también deduplicado por compuesto si viene detalle)
         if (r6Mode === "none" && data && data.r6_resueltos) {
             const r6 = data.r6_resueltos;
             try {
@@ -485,14 +554,20 @@
                     const codigo = limpiar(obtenerProp(item, [
                         "codigo_expediente", "codigo", "cod", "expediente", "nro_expediente", "num_proceso", "nro_proceso"
                     ]));
-                    const numero = limpiar(obtenerProp(item, ["numero", "nro", "n°", "num"]));
+                    const numero = limpiar(obtenerProp(item, ["numero_resolucion", "numero", "nro", "n°", "num"]));
                     const fecha = limpiar(obtenerProp(item, [
                         "fecha_resolucion", "fecha_resuelto", "fecha_termino",
                         "fecha_dictamen", "fecha", "fecha_doc", "f_doc"
                     ]));
 
-                    let key = [norm(codigo), norm(fecha), norm(numero)].join("|");
-                    if (!codigo && !fecha && !numero) key = "ROW_" + idx;
+                    const numKey = normalizarNumeroClave(numero);
+                    const fechaKey = normalizarFechaClave(fecha);
+
+                    let key;
+                    if (numKey && fechaKey) key = numKey + "-" + fechaKey;
+                    else if (numKey) key = numKey + "-SIN_FECHA";
+                    else if (codigo) key = "EXP|" + norm(codigo);
+                    else key = "ROW|" + idx;
 
                     if (mapJson.has(key)) {
                         const ex = mapJson.get(key);
@@ -746,7 +821,7 @@
         }
     }
 
-    /* ---------- helpers R8-R11: año 2026 y desglose SOLO 2026 ---------- */
+    /* ---------- helpers R8-R11 ---------- */
     function obtenerResueltosAnio(obj, anio, tipoKey) {
         if (obj && typeof obj === "object") {
             const a = String(anio);
@@ -775,7 +850,6 @@
     function obtenerDesgloseAnio(obj, anio, tipoKey) {
         const a = String(anio);
 
-        // 1. Prioridad: desglose 2026 calculado desde datos_darh.xlsx
         if (Number(anio) === 2026 && tipoKey && excel2026ByType && excel2026ByType[tipoKey]) {
             const ex = excel2026ByType[tipoKey].estados_2026;
             if (ex && Object.keys(ex).length > 0) return ex;
@@ -783,7 +857,6 @@
 
         if (!obj || typeof obj !== "object") return null;
 
-        // 2. Buscar desglose explícito de 2026 en JSON
         const candidatos = [
             obj["estados_" + a],
             obj["estados" + a],
@@ -802,7 +875,6 @@
             }
         }
 
-        // IMPORTANTE: NO devolver obj.estados (es histórico total, no 2026)
         return null;
     }
 
@@ -931,7 +1003,7 @@
             console.error("[R3/R4] Error:", e);
         }
 
-        /* --- R6 + carga Excel (alimenta también R8/R9/R11 2026) --- */
+        /* --- R6 + carga Excel --- */
         try {
             await inicializarR6(d);
         } catch (e) {
