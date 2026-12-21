@@ -29,6 +29,7 @@
         th, td { border: 1px solid #ddd; padding: 8px; }
         th { background-color: #003366; color: white; }
         tr:nth-child(even) { background-color: #f9f9f9; }
+        tfoot th, tfoot td { background-color: #eef2f5; font-weight: bold; color: #003366; }
 
         .desglose { font-size: 12px; color: #555; margin-top: 10px; background: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
         .desglose strong { color: #003366; }
@@ -98,6 +99,14 @@
                 • <strong>Tabla Regional:</strong> Muestra lo <strong>Logrado</strong> en 2026 (base + PT) vs la <strong>Meta</strong> asignada por la Minuta DARH para cada región.
             </div>
 
+            <div style="display:flex; align-items:center; justify-content:center; gap:25px; margin:15px 0; flex-wrap:wrap;">
+                <div style="text-align:center; background:#f0f7ff; padding:15px 35px; border-radius:10px; border:2px solid #003366;">
+                    <div style="font-size:12px; color:#555; text-transform:uppercase; letter-spacing:0.5px;">Total Resueltos 2026 (Base + PT)</div>
+                    <div id="r1_resultado_grande" style="font-size:48px; font-weight:800; color:#003366; line-height:1.1;">0</div>
+                    <div id="r1_avance_grande" style="font-size:15px; font-weight:600; color:#27ae60;">0% de avance (Meta 9.550)</div>
+                </div>
+            </div>
+
             <div class="progress-container">
                 <div class="progress-bar" id="barra-meta">0%</div>
             </div>
@@ -129,6 +138,7 @@
                     </tr>
                 </thead>
                 <tbody id="tbody-regiones"></tbody>
+                <tfoot id="tfoot-regiones"></tfoot>
             </table>
         </div>
 
@@ -175,7 +185,8 @@
                     </div>
                 </h2>
                 <div class="formula-box">
-                    <strong>R3 (SSD):</strong> Informes Técnicos emitidos y numerados (N° Doc &gt; 0) en año 2026 por el área de negocio <strong>DARH</strong>.
+                    <strong>R3 (SSD):</strong> Informes Técnicos emitidos y numerados (N° Doc &gt; 0) en año 2026 por el área de negocio <strong>DARH</strong>.<br>
+                    <strong>R4:</strong> Resoluciones Dictadas, alineado con el total de R1 (Base + PT).
                 </div>
                 <div class="grid">
                     <div class="stat"><h3>R3: Informes Técnicos (DARH)</h3><p id="r3_informes">0</p></div>
@@ -236,6 +247,7 @@
                 </div>
             </h2>
             <p class="desc">Histórico de expedientes únicos resueltos. <strong>Año 2026 alineado con R1 (incluye PT adicional).</strong></p>
+            <div id="r6_nota_2026" style="font-size:12px; color:#003366; font-weight:600; margin-bottom:8px; text-align:center;"></div>
 
             <div class="r6-toolbar">
                 <div>
@@ -250,7 +262,7 @@
             </div>
 
             <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 10px;">
-                <div class="stat" style="border-left-color: #9b59b6;"><h3>Total Resueltos</h3><p id="r6_total_resueltos">0</p></div>
+                <div class="stat" style="border-left-color: #9b59b6;"><h3>Total Resueltos (Histórico)</h3><p id="r6_total_resueltos">0</p></div>
                 <div class="stat" style="border-left-color: #27ae60;"><h3>Aprobados</h3><p id="r6_aprobados" style="color:#27ae60;">0</p></div>
                 <div class="stat" style="border-left-color: #e74c3c;"><h3>Denegados</h3><p id="r6_denegados" style="color:#e74c3c;">0</p></div>
                 <div class="stat" style="border-left-color: #f39c12;"><h3>Desistidos</h3><p id="r6_desistidos" style="color:#f39c12;">0</p></div>
@@ -258,12 +270,12 @@
 
             <div class="r6-charts">
                 <div class="r6-chart-box">
-                    <h4>Resueltos por Año (Aprobado / Denegado / Desistido)</h4>
-                    <canvas id="grafico_r6_anio" height="220"></canvas>
+                    <h4>Resueltos por Año (Suma total sobre cada barra)</h4>
+                    <canvas id="grafico_r6_anio" height="240"></canvas>
                 </div>
                 <div class="r6-chart-box">
                     <h4>Resueltos por Tipo</h4>
-                    <canvas id="grafico_r6_tipo" height="220"></canvas>
+                    <canvas id="grafico_r6_tipo" height="240"></canvas>
                 </div>
             </div>
 
@@ -280,6 +292,7 @@
                         </tr>
                     </thead>
                     <tbody id="tbody_r6_anios"></tbody>
+                    <tfoot id="tfoot_r6_anios"></tfoot>
                 </table>
             </div>
         </div>
@@ -404,9 +417,9 @@
 
     </div>
 
-    <script src="app.js?v=18"></script>
+    <script src="app.js?v=19"></script>
 
-    <!-- PROCESAMIENTO R3 SSD (igual que antes) -->
+    <!-- PROCESAMIENTO R3 SSD -->
     <script>
     (function () {
         const CODIGOS = ["ND", "VT", "VPC", "VP", "VC", "NR", "VV", "VF", "NC", "VFEI", "PT"];
