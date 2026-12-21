@@ -829,4 +829,586 @@
                 if (filtroRegion !== "TODAS" && rec.region !== filtroRegion) continue;
 
                 if (!porAnio[rec.anio]) {
-                    porAnio[rec.anio] = { aprobados: 0, denegados: 0, desistidos: 0, otros:
+                    porAnio[rec.anio] = { aprobados: 0, denegados: 0, desistidos: 0, otros: 0, total: 0 };
+                }
+                const y = porAnio[rec.anio];
+                y.total++;
+                totalResueltos++;
+
+                if (rec.resultado === "APROBADO") { y.aprobados++; totalAp++; }
+                else if (rec.resultado === "DENEGADO") { y.denegados++; totalDe++; }
+                else if (rec.resultado === "DESISTIDO") { y.desistidos++; totalDs++; }
+                else { y.otros++; totalOtros++; }
+
+                porTipo[rec.tipo] = (porTipo[rec.tipo] || 0) + 1;
+            }
+
+            // Añadir PT histórico que NO estén ya en datos_darh.xlsx
+            if (filtroRegion === "TODAS") {
+                for (const pt of ptAllByCode.values()) {
+                    if (r6ExcelCodesSet.has(pt.codigoNorm)) continue;
+                    if (!pt.anio || !pt.resultado) continue;
+
+                    if (!porAnio[pt.anio]) {
+                        porAnio[pt.anio] = { aprobados: 0, denegados: 0, desistidos: 0, otros: 0, total: 0 };
+                    }
+                    const y = porAnio[pt.anio];
+                    y.total++;
+                    if (pt.resultado === "APROBADO") y.aprobados++;
+                    else if (pt.resultado === "DENEGADO") y.denegados++;
+                    else if (pt.resultado === "DESISTIDO") y.desistidos++;
+                    else y.otros++;
+
+                    porTipo["PT"] = (porTipo["PT"] || 0) + 1;
+                }
+            }
+        } else if (r6Mode === "agg") {
+            let fuenteAnio = r6AggPorAnio;
+            let fuenteTipo = r6AggPorTipo;
+
+            if (filtroRegion !== "TODAS") {
+                const reg = r6AggPorRegion[filtroRegion];
+                if (reg) {
+                    if (Object.keys(reg.porAnio).length) fuenteAnio = reg.porAnio;
+                    if (Object.keys(reg.porTipo).length) fuenteTipo = reg.porTipo;
+                } else {
+                    fuenteAnio = {};
+                    fuenteTipo = {};
+                }
+            }
+
+            Object.entries(fuenteAnio).forEach(([anio, v]) => {
+                porAnio[anio] = {
+                    aprobados: v.aprobados,
+                    denegados: v.denegados,
+                    desistidos: v.desistidos,
+                    otros: v.otros,
+                    total: v.total
+                };
+            });
+            Object.entries(fuenteTipo).forEach(([t, n]) => { porTipo[t] = n; });
+        }
+
+        // Alineación 2026 con R1 (Base + PT)
+        const base2026Total = (r1Base.c1 + r1Base.c2 + r1Base.c3 + r1Base.c4) || 0;
+        const ptTotal = ptData2026.total || 0;
+        const targetGlobal2026 = totalR1ConPT || (base2026Total + ptTotal);
+
+        if (filtroRegion === "TODAS" && targetGlobal2026 > 0) {
+            const ex2026 = porAnio[2026] || { aprobados: 0, denegados: 0, desistidos: 0, otros: 0, total: 0 };
+            let ap = ex2026.aprobados, de = ex2026.denegados, ds = ex2026.desistidos, ot = ex2026.otros;
+            const totEx = ex2026.total || (ap + de + ds + ot);
+
+            if (totEx > 0) {
+                const f = targetGlobal2026 / totEx;
+                ap = Math.round(ap * f);
+                de = Math.round(de * f);
+                ds = Math.round(ds * f);
+                ot = targetGlobal2026 - ap - de - ds;
+                if (ot < 0) { ap += ot; ot = 0; }
+            } else {
+                ap = targetGlobal2026; de = 0; ds = 0; ot = 0;
+            }
+
+            porAnio[2026] = { aprobados: ap, denegados: de, desistidos: ds, otros: ot, total: targetGlobal2026 };
+
+            const nota = getEl("r6_nota_2026");
+            if (nota) {
+                nota.textContent = `Año 2026: ${fmtNum(targetGlobal2026)} expedientes únicos resueltos (Base ${fmtNum(base2026Total)} + PT ${fmtNum(ptTotal)}) — alineado con R1`;
+            }
+        } else if (filtroRegion !== "TODAS") {
+            const codReg = codigoRegionDesdeNombre(filtroRegion);
+            if (codReg && targetGlobal2026 > 0) {
+                const rDataReg = (r1Base.porRegion && r1Base.porRegion[codReg]) || {};
+                const baseReg = Number((rDataReg.logrado && rDataReg.logrado.Total) || 0) || 0;
+                const ptReg = Number((ptData2026.porRegion && ptData2026.porRegion[codReg]) || 0) || 0;
+                const targetReg2026 = baseReg + ptReg;
+
+                if (targetReg2026 > 0) {
+                    const ex2026 = porAnio[2026] || { aprobados: 0, denegados: 0, desistidos: 0, otros: 0, total: 0 };
+                    let ap = ex2026.aprobados, de = ex2026.denegados, ds = ex2026.desistidos, ot = ex2026.otros;
+                    const totEx = ex2026.total || (ap + de + ds + ot);
+                    if (totEx > 0) {
+                        const f = targetReg2026 / totEx;
+                        ap = Math.round(ap * f);
+                        de = Math.round(de * f);
+                        ds = Math.round(ds * f);
+                        ot = targetReg2026 - ap - de - ds;
+                        if (ot < 0) { ap += ot; ot = 0; }
+                    } else {
+                        ap = targetReg2026; de = 0; ds = 0; ot = 0;
+                    }
+                    porAnio[2026] = { aprobados: ap, denegados: de, desistidos: ds, otros: ot, total: targetReg2026 };
+                }
+            }
+            const nota = getEl("r6_nota_2026");
+            if (nota) nota.textContent = `Filtro por región: ${filtroRegion}`;
+        }
+
+        // Totales finales
+        totalResueltos = 0;
+        totalAp = 0;
+        totalDe = 0;
+        totalDs = 0;
+        totalOtros = 0;
+        Object.values(porAnio).forEach(v => {
+            totalResueltos += v.total;
+            totalAp += v.aprobados;
+            totalDe += v.denegados;
+            totalDs += v.desistidos;
+            totalOtros += v.otros;
+        });
+
+        setText("r6_total_resueltos", fmtNum(totalResueltos));
+        setText("r6_aprobados", fmtNum(totalAp));
+        setText("r6_denegados", fmtNum(totalDe));
+        setText("r6_desistidos", fmtNum(totalDs));
+
+        const anios = Object.keys(porAnio)
+            .map(n => Number(n))
+            .filter(n => !isNaN(n))
+            .sort((a, b) => a - b);
+
+        const tbody = getEl("tbody_r6_anios");
+        if (tbody) {
+            if (!anios.length) {
+                tbody.innerHTML = '<tr><td colspan="5">Sin registros resueltos</td></tr>';
+            } else {
+                tbody.innerHTML = anios.map(a => {
+                    const d = porAnio[a];
+                    return "<tr>" +
+                        "<td><strong>" + a + "</strong></td>" +
+                        "<td>" + d.aprobados + "</td>" +
+                        "<td>" + d.denegados + "</td>" +
+                        "<td>" + d.desistidos + "</td>" +
+                        "<td><strong>" + d.total + "</strong></td>" +
+                        "</tr>";
+                }).join("");
+            }
+        }
+
+        const tfootR6 = getEl("tfoot_r6_anios");
+        if (tfootR6) {
+            tfootR6.innerHTML = `<tr>
+                <td>TOTAL</td>
+                <td>${totalAp}</td>
+                <td>${totalDe}</td>
+                <td>${totalDs}</td>
+                <td>${totalResueltos}</td>
+            </tr>`;
+        }
+
+        if (!window.Chart) return;
+
+        const ctxAnio = getEl("grafico_r6_anio");
+        if (ctxAnio) {
+            if (chartR6Anio) {
+                try { chartR6Anio.destroy(); } catch (e) {}
+                chartR6Anio = null;
+            }
+
+            const labels = anios.map(String);
+            const sumaEstados = anios.reduce((s, a) => s + porAnio[a].aprobados + porAnio[a].denegados + porAnio[a].desistidos + porAnio[a].otros, 0);
+            const usarEstados = sumaEstados > 0;
+
+            const datasets = [];
+            if (usarEstados) {
+                datasets.push({ label: "Aprobados", data: anios.map(a => porAnio[a].aprobados), backgroundColor: "#27ae60" });
+                datasets.push({ label: "Denegados", data: anios.map(a => porAnio[a].denegados), backgroundColor: "#e74c3c" });
+                datasets.push({ label: "Desistidos", data: anios.map(a => porAnio[a].desistidos), backgroundColor: "#f39c12" });
+                if (totalOtros > 0) {
+                    datasets.push({ label: "Resueltos (sin detalle)", data: anios.map(a => porAnio[a].otros), backgroundColor: "#95a5a6" });
+                }
+            } else {
+                datasets.push({ label: "Resueltos", data: anios.map(a => porAnio[a].total), backgroundColor: "#9b59b6" });
+            }
+
+            chartR6Anio = new Chart(ctxAnio.getContext("2d"), {
+                type: "bar",
+                data: { labels: labels, datasets: datasets },
+                plugins: [r6TotalLabelsPlugin],
+                options: {
+                    responsive: true,
+                    layout: { padding: { top: 22 } },
+                    plugins: {
+                        title: { display: true, text: "Resueltos por Año (Expedientes únicos - suma sobre cada barra)" },
+                        legend: { position: "top" },
+                        tooltip: {
+                            callbacks: {
+                                footer: function(items) {
+                                    let suma = 0;
+                                    items.forEach(it => { suma += Number(it.raw) || 0; });
+                                    return "Total año: " + suma.toLocaleString("es-CL");
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: usarEstados },
+                        y: { stacked: usarEstados, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        const ctxTipo = getEl("grafico_r6_tipo");
+        if (ctxTipo) {
+            if (chartR6Tipo) {
+                try { chartR6Tipo.destroy(); } catch (e) {}
+                chartR6Tipo = null;
+            }
+
+            const entries = Object.entries(porTipo)
+                .filter(([, v]) => v > 0)
+                .sort((a, b) => b[1] - a[1]);
+
+            chartR6Tipo = new Chart(ctxTipo.getContext("2d"), {
+                type: "doughnut",
+                data: {
+                    labels: entries.map(([k]) => k),
+                    datasets: [{
+                        data: entries.map(([, v]) => v),
+                        backgroundColor: [
+                            "#1abc9c", "#2ecc71", "#3498db", "#9b59b6",
+                            "#34495e", "#16a085", "#27ae60", "#e67e22",
+                            "#e74c3c", "#f1c40f", "#7f8c8d"
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: { display: true, text: "Resueltos por Tipo" },
+                        legend: { position: "top" }
+                    }
+                }
+            });
+        }
+    }
+
+    /* ---------- R2 Reconsideraciones ---------- */
+    function esDARHReconsideracion(row) {
+        const clasif = norm(row["CLASIFICACIONDARH"] || "");
+        const destino = norm(row["DESTINO"] || "");
+        const origen = norm(row["ORIGINADO"] || "");
+        const asunto = norm(row["ASUNTO"] || "");
+        const codigos = norm(row["CODIGOSEXPEDIENTE"] || "");
+        const evidencias = norm(row["EVIDENCIAS"] || "");
+
+        const esFiscalizacion = /FISCALIZACION|FISCALIA/.test(destino + " " + origen);
+        const soloCodigosNoDARH = /\b(FD|FO|FI)-\d/.test(codigos + " " + asunto) &&
+            !/\b(ND|NR|VP|VPC|VC|VT|PT)-\d/.test(codigos + " " + asunto);
+
+        if ((esFiscalizacion || soloCodigosNoDARH) && !clasif.includes("RELACIONADO_DARH")) {
+            return false;
+        }
+
+        if (clasif.includes("RELACIONADO_DARH")) return true;
+
+        if (!clasif) {
+            if (/DARH|ADMINISTRACION\s+(DE\s+|Y\s+)?RECURSOS\s+HIDRICOS/.test(destino + " " + origen + " " + evidencias)) {
+                return true;
+            }
+            if (/\b(ND|NR|VP|VPC|VC|VT|PT)-\d/.test(codigos + " " + asunto)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    async function cargarReconsideracionesR2(data) {
+        const rutas = [
+            "SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "./SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "datos/SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "../SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv",
+            "SSD_NACIONAL_RECONSIDERACIONES_2026.csv",
+            "./SSD_NACIONAL_RECONSIDERACIONES_2026.csv"
+        ];
+
+        let rows = null;
+
+        for (const ruta of rutas) {
+            try {
+                const resp = await fetch(ruta + "?t=" + Date.now(), { cache: "no-store" });
+                if (!resp.ok) continue;
+
+                const txt = await resp.text();
+                if (!txt || txt.trim().length < 50) continue;
+                if (/^\s*<!DOCTYPE/i.test(txt) || /<html/i.test(txt.slice(0, 300))) continue;
+
+                const delim = detectarDelimitadorCSV(txt);
+                const parsed = parseCSVApp(txt, delim);
+                if (parsed.length > 0) {
+                    rows = parsed;
+                    break;
+                }
+            } catch (e) {}
+        }
+
+        if (!rows || !rows.length) return;
+
+        const unique = new Set();
+        const porRegion = {};
+        const porTipo = {};
+        let totalDARH = 0;
+        let resueltosDARH = 0;
+        let pendientesDARH = 0;
+
+        for (const row of rows) {
+            const tipoDoc = norm(row["TIPODOC"] || "");
+            if (tipoDoc && !tipoDoc.includes("RECURSO DE RECONSIDERACION")) continue;
+
+            const nProc = limpiar(row["NPROC"] || "");
+            const nOP = limpiar(row["NOP"] || "");
+            const region = limpiar(row["REGION"] || "Sin región");
+            const key = `${norm(nProc)}|${norm(nOP)}|${norm(region)}`;
+
+            if (nProc && unique.has(key)) continue;
+            if (nProc) unique.add(key);
+
+            if (!esDARHReconsideracion(row)) continue;
+
+            totalDARH++;
+
+            const tieneResp = norm(row["TIENERESPUESTA"] || "") === "SI" ||
+                              Number(String(row["CANTIDADRESPUESTAS"] || "0").replace(/\D/g, "")) > 0;
+
+            if (tieneResp) resueltosDARH++;
+            else pendientesDARH++;
+
+            if (!porRegion[region]) {
+                porRegion[region] = { total: 0, resueltos: 0, pendientes: 0 };
+            }
+            porRegion[region].total++;
+            if (tieneResp) porRegion[region].resueltos++;
+            else porRegion[region].pendientes++;
+
+            const codigos = limpiar(row["CODIGOSEXPEDIENTE"] || "");
+            const asunto = limpiar(row["ASUNTO"] || "");
+            const mCod = norm(codigos + " " + asunto).match(/\b(VPC|VP|VC|VT|ND|NR|PT|NI|VV|VF|VE|VD)\b/);
+            const tipo = mCod ? mCod[1] : "OTRO_DARH";
+            porTipo[tipo] = (porTipo[tipo] || 0) + 1;
+        }
+
+        setText("r2_total", fmtNum(totalDARH));
+        setText("r2_resueltos", fmtNum(resueltosDARH));
+        setText("r2_pendientes", fmtNum(pendientesDARH));
+
+        const partesTipo = Object.entries(porTipo)
+            .sort((a, b) => b[1] - a[1])
+            .map(([t, n]) => `<strong>${t}:</strong> ${n}`)
+            .join(" | ");
+
+        const elDes = getEl("r2_desglose");
+        if (elDes) {
+            elDes.innerHTML = `
+                <strong>Total Ingresos Reconsideración DARH 2026:</strong> ${fmtNum(totalDARH)} 
+                &nbsp;|&nbsp; <strong>Resueltos / Con Respuesta:</strong> ${fmtNum(resueltosDARH)} 
+                &nbsp;|&nbsp; <strong>Pendientes / Sin Respuesta:</strong> ${fmtNum(pendientesDARH)}<br>
+                <span style="display:inline-block; margin-top:4px;"><strong>Por Código DARH:</strong> ${partesTipo || "Sin datos"}</span>
+            `;
+        }
+
+        const tbodyReg = getEl("r2_tbody_regiones");
+        if (tbodyReg) {
+            const filas = Object.entries(porRegion)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([reg, o]) => `
+                    <tr>
+                        <td style="text-align:left;">${reg}</td>
+                        <td><strong>${o.total}</strong></td>
+                        <td style="color:#27ae60; font-weight:600;">${o.resueltos}</td>
+                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
+                    </tr>
+                `).join("");
+
+            tbodyReg.innerHTML = filas || `<tr><td colspan="4">Sin registros DARH</td></tr>`;
+        }
+    }
+
+    /* ---------- helpers R8-R11 ---------- */
+    function obtenerResueltosAnio(obj, anio, tipoKey) {
+        if (obj && typeof obj === "object") {
+            const a = String(anio);
+            const vals = [
+                obj["resueltos_" + a],
+                obj["resueltos" + a],
+                obj["resueltos_anio_" + a],
+                obj.resueltos,
+                obj.por_anio && obj.por_anio[a] ? obj.por_anio[a].resueltos : undefined,
+                obj.por_anio && obj.por_anio[a] ? obj.por_anio[a].total : undefined,
+                obj.porAnio && obj.porAnio[a] ? obj.porAnio[a].resueltos : undefined
+            ];
+            for (const v of vals) {
+                if (v !== undefined && v !== null && !isNaN(Number(v)) && Number(v) > 0) {
+                    return Number(v);
+                }
+            }
+        }
+
+        if (Number(anio) === 2026 && tipoKey && excel2026ByType && excel2026ByType[tipoKey]) {
+            return excel2026ByType[tipoKey].resueltos_2026 || 0;
+        }
+        return 0;
+    }
+
+    function obtenerDesgloseAnio(obj, anio, tipoKey) {
+        const a = String(anio);
+
+        if (Number(anio) === 2026 && tipoKey && excel2026ByType && excel2026ByType[tipoKey]) {
+            const ex = excel2026ByType[tipoKey].estados_2026;
+            if (ex && Object.keys(ex).length > 0) return ex;
+        }
+
+        if (!obj || typeof obj !== "object") return null;
+
+        const candidatos = [
+            obj["estados_" + a],
+            obj["estados" + a],
+            obj["desglose_" + a],
+            obj["desglose" + a],
+            obj.estados_por_anio && obj.estados_por_anio[a],
+            obj.estadosPorAnio && obj.estadosPorAnio[a],
+            obj.por_anio && obj.por_anio[a] ? obj.por_anio[a].estados : undefined,
+            obj.porAnio && obj.porAnio[a] ? obj.porAnio[a].estados : undefined
+        ];
+
+        for (const c of candidatos) {
+            if (c && typeof c === "object" && !Array.isArray(c)) {
+                const numericKeys = Object.keys(c).filter(k => typeof c[k] === "number");
+                if (numericKeys.length > 0) return c;
+            }
+        }
+        return null;
+    }
+
+    /* ---------- carga indicadores ---------- */
+    async function obtenerIndicadores() {
+        const rutas = [
+            "indicadores.json",
+            "./indicadores.json",
+            "datos/indicadores.json",
+            "docs/indicadores.json"
+        ];
+
+        for (const ruta of rutas) {
+            try {
+                const resp = await fetch(ruta + "?t=" + Date.now(), { cache: "no-store" });
+                if (!resp.ok) continue;
+
+                const txt = await resp.text();
+                if (!txt || !txt.trim()) continue;
+
+                try {
+                    return JSON.parse(txt);
+                } catch (e) {
+                    console.error("[app.js] JSON inválido en " + ruta + ": " + e.message);
+                }
+            } catch (e) {}
+        }
+        return null;
+    }
+
+    /* ---------- carga general ---------- */
+    async function cargarDatos() {
+        const data = await obtenerIndicadores();
+        const d = data || {};
+
+        try {
+            await inicializarPT();
+        } catch (e) {
+            console.warn("[PT] Error:", e);
+        }
+
+        const generarDesgloseHTML = (estados, etiqueta) => {
+            if (!estados || !Object.keys(estados).length) return "Sin desglose";
+            const pref = etiqueta ? "<strong>Desglose " + etiqueta + ":</strong> " : "<strong>Desglose:</strong> ";
+            return pref + Object.entries(estados).map(([k, v]) => k + ": " + v).join(" | ");
+        };
+
+        try { renderR1(d); } catch (e) { console.error("[R1] Error:", e); }
+
+        try {
+            if (d.r2_reconsideraciones) {
+                setText("r2_total", d.r2_reconsideraciones.total || 0);
+                setText("r2_resueltos", d.r2_reconsideraciones.resueltos || 0);
+                if (d.r2_reconsideraciones.pendientes !== undefined) {
+                    setText("r2_pendientes", d.r2_reconsideraciones.pendientes || 0);
+                }
+            }
+            await cargarReconsideracionesR2(d);
+        } catch (e) { console.error("[R2] Error:", e); }
+
+        try {
+            if (!window.__R3_SSD_CALCULADO__) {
+                setText("r3_informes", d.r3_informes || 0);
+            }
+            setText("r4_resoluciones", totalR1ConPT > 0 ? fmtNum(totalR1ConPT) : (d.r4_resoluciones || 0));
+        } catch (e) { console.error("[R3/R4] Error:", e); }
+
+        try { await inicializarR6(d); } catch (e) { console.error("[R6] Error:", e); }
+
+        try {
+            const vp = (d.r8_obras && d.r8_obras.VP) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
+            setText("r8_vp_res", fmtNum(obtenerResueltosAnio(vp, 2026, "VP")));
+            setText("r8_vp_total", fmtNum(vp.total || 0));
+            setText("r8_vp_pen", fmtNum(vp.pendientes || 0));
+            const elVp = getEl("r8_vp_estados");
+            if (elVp) {
+                const desVp = obtenerDesgloseAnio(vp, 2026, "VP");
+                elVp.innerHTML = desVp ? generarDesgloseHTML(desVp, "2026") : "Sin desglose 2026";
+            }
+
+            const vc = (d.r8_obras && d.r8_obras.VC) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
+            setText("r8_vc_res", fmtNum(obtenerResueltosAnio(vc, 2026, "VC")));
+            setText("r8_vc_total", fmtNum(vc.total || 0));
+            setText("r8_vc_pen", fmtNum(vc.pendientes || 0));
+            const elVc = getEl("r8_vc_estados");
+            if (elVc) {
+                const desVc = obtenerDesgloseAnio(vc, 2026, "VC");
+                elVc.innerHTML = desVc ? generarDesgloseHTML(desVc, "2026") : "Sin desglose 2026";
+            }
+        } catch (e) { console.error("[R8] Error:", e); }
+
+        try {
+            const dp = d.r9_dp || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
+            setText("r9_res", fmtNum(obtenerResueltosAnio(dp, 2026, "DP")));
+            setText("r9_total", fmtNum(dp.total || 0));
+            setText("r9_pen", fmtNum(dp.pendientes || 0));
+            const el = getEl("r9_estados");
+            if (el) {
+                const des = obtenerDesgloseAnio(dp, 2026, "DP");
+                el.innerHTML = des ? generarDesgloseHTML(des, "2026") : "Sin desglose 2026";
+            }
+        } catch (e) { console.error("[R9] Error:", e); }
+
+        try {
+            const vt = (d.r11_traslados && d.r11_traslados.VT) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
+            setText("r11_vt_res", fmtNum(obtenerResueltosAnio(vt, 2026, "VT")));
+            setText("r11_vt_total", fmtNum(vt.total || 0));
+            setText("r11_vt_pen", fmtNum(vt.pendientes || 0));
+            const elVt = getEl("r11_vt_estados");
+            if (elVt) {
+                const desVt = obtenerDesgloseAnio(vt, 2026, "VT");
+                elVt.innerHTML = desVt ? generarDesgloseHTML(desVt, "2026") : "Sin desglose 2026";
+            }
+
+            const vpc = (d.r11_traslados && d.r11_traslados.VPC) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
+            setText("r11_vpc_res", fmtNum(obtenerResueltosAnio(vpc, 2026, "VPC")));
+            setText("r11_vpc_total", fmtNum(vpc.total || 0));
+            setText("r11_vpc_pen", fmtNum(vpc.pendientes || 0));
+            const elVpc = getEl("r11_vpc_estados");
+            if (elVpc) {
+                const desVpc = obtenerDesgloseAnio(vpc, 2026, "VPC");
+                elVpc.innerHTML = desVpc ? generarDesgloseHTML(desVpc, "2026") : "Sin desglose 2026";
+            }
+        } catch (e) { console.error("[R11] Error:", e); }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", cargarDatos);
+    } else {
+        cargarDatos();
+    }
+})();
