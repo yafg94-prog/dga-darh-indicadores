@@ -11,15 +11,15 @@
         header { background: #003366; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
 
         .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 5px solid #003366; }
-        .card h2 { margin-top: 0; color: #003366; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .card h2 { margin-top: 0; color: #003366; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
         .card p.desc { font-size: 13px; color: #555; margin-bottom: 15px; font-style: italic; }
 
         .formula-box { background: #f8f9fa; border-left: 4px solid #6c757d; padding: 10px 15px; margin: 10px 0; font-size: 13px; font-family: monospace; color: #495057; line-height: 1.5;}
         .formula-box strong { color: #003366; }
 
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 15px; }
         .stat { text-align: center; background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #003366; }
-        .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 12px; text-transform: uppercase; }
+        .stat h3 { margin: 0 0 10px 0; color: #666; font-size: 11px; text-transform: uppercase; }
         .stat p { font-size: 22px; margin: 0; font-weight: bold; color: #003366; }
 
         .progress-container { background: #e0e0e0; border-radius: 10px; height: 30px; margin-top: 10px; overflow: hidden; }
@@ -39,7 +39,7 @@
         .mini-stat { text-align: center; background: #f8f9fa; padding: 8px 5px; border-radius: 6px; border-left: 3px solid #003366; }
         .mini-stat h4 { margin: 0 0 4px 0; color: #666; font-size: 10px; text-transform: uppercase; }
         .mini-stat p { font-size: 16px; margin: 0; font-weight: bold; color: #003366; }
-        .scroll-box { max-height: 260px; overflow: auto; }
+        .scroll-box { max-height: 280px; overflow: auto; }
         .tabla-regiones th, .tabla-regiones td { padding: 6px 5px; font-size: 11px; }
 
         .r6-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 15px; background: #f8f9fa; padding: 10px 14px; border-radius: 8px; border: 1px solid #e3e8ee; }
@@ -57,15 +57,17 @@
         .sub-kpi h3 { font-size: 10px; }
         .sub-kpi p { font-size: 15px; color: #666; }
 
+        .descargas { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
         .btn-descarga {
             display: inline-block;
             background: #003366;
             color: #fff;
-            padding: 6px 12px;
+            padding: 5px 10px;
             border-radius: 6px;
             text-decoration: none;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
+            white-space: nowrap;
         }
         .btn-descarga:hover { background: #00509e; }
     </style>
@@ -79,15 +81,21 @@
 
         <!-- SECCIÓN R1 -->
         <div class="card" style="border-top-color: #27ae60;">
-            <h2>R1: Reporte gestión DARH (CDC) - Meta 2026</h2>
-            <p class="desc">Gestión de expedientes resueltos en el año 2026 para el Convenio de Desempeño Colectivo.</p>
+            <h2>
+                <span>R1: Reporte gestión DARH (CDC) - Meta 2026</span>
+                <div class="descargas">
+                    <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Planilla Base R1 (Excel)</a>
+                    <a class="btn-descarga" href="Reporte_Expedientes_PT_2026-12-18.xlsx" download="Reporte_Expedientes_PT_2026-12-18.xlsx">📥 Planilla PT Adicional 2026</a>
+                </div>
+            </h2>
+            <p class="desc">Gestión de expedientes resueltos en el año 2026 para el Convenio de Desempeño Colectivo (incluye expedientes PT resueltos 2026 como adicional).</p>
 
             <div class="formula-box">
                 <strong>Fórmula Oficial del Indicador:</strong><br>
                 (N° de Expedientes resueltos en el año 2026 / 9.550 Total del Programa) * 100<br><br>
                 <strong>Lógica de Cálculo:</strong><br>
-                • <strong>Numerador:</strong> Sumatoria dinámica de componentes resueltos 2026 (Comp 1 + Comp 2 + Comp 3 + Comp 4).<br>
-                • <strong>Tabla Regional:</strong> Muestra lo <strong>Logrado</strong> en 2026 vs la <strong>Meta</strong> asignada por la Minuta DARH para cada región.
+                • <strong>Numerador:</strong> Sumatoria de componentes resueltos 2026 (Comp 1 + Comp 2 + Comp 3 + Comp 4) + <strong>Comp 5: PT Resueltos 2026 (Adicional)</strong>.<br>
+                • <strong>Tabla Regional:</strong> Muestra lo <strong>Logrado</strong> en 2026 (base + PT) vs la <strong>Meta</strong> asignada por la Minuta DARH para cada región.
             </div>
 
             <div class="progress-container">
@@ -98,11 +106,12 @@
             </p>
 
             <div class="title-sec">Desglose de Componentes (Resueltos en 2026)</div>
-            <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="grid" style="grid-template-columns: repeat(5, 1fr);">
                 <div class="stat" style="border-left-color: #e74c3c;"><h3>Comp 1: &gt; 2 Años</h3><p id="c1">0</p></div>
                 <div class="stat" style="border-left-color: #e67e22;"><h3>Comp 2: SSR</h3><p id="c2">0</p></div>
                 <div class="stat" style="border-left-color: #f1c40f;"><h3>Comp 3: Volumen</h3><p id="c3">0</p></div>
                 <div class="stat" style="border-left-color: #2ecc71;"><h3>Comp 4: Obras (VP/VC)</h3><p id="c4">0</p></div>
+                <div class="stat" style="border-left-color: #3498db;"><h3>Comp 5: PT Adicional 2026</h3><p id="c5">0</p></div>
             </div>
 
             <div class="title-sec">Programa por Región (Logrado / Meta)</div>
@@ -114,6 +123,7 @@
                         <th>OBRAS</th>
                         <th>SSR</th>
                         <th>VOLUMEN</th>
+                        <th>PT 2026</th>
                         <th>Total general</th>
                         <th>% Avance Regional</th>
                     </tr>
@@ -127,10 +137,10 @@
             <!-- R2 -->
             <div class="card" style="border-top-color: #3498db;">
                 <h2>
-                    R2: Reporte de Reconsideración
-                    <a href="SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv" download="SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv" class="btn-descarga">
-                        📥 Descargar Planilla R2
-                    </a>
+                    <span>R2: Reporte de Reconsideración</span>
+                    <div class="descargas">
+                        <a class="btn-descarga" href="SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv" download="SSD_RECONSIDERACIONES_RESPUESTAS_2026.csv">📥 Descargar Planilla R2</a>
+                    </div>
                 </h2>
                 <div class="formula-box"><strong>Lógica:</strong> Ingresos de Recursos de Reconsideración año 2026 asociados al área de negocio <strong>DARH</strong> (SSD), separando Resueltos/Con Respuesta y Pendientes.</div>
                 <div class="grid" style="grid-template-columns: 1fr 1fr 1fr;">
@@ -158,7 +168,12 @@
 
             <!-- R3 y R4 -->
             <div class="card" style="border-top-color: #e67e22;">
-                <h2>R3 y R4: Informes y Resoluciones</h2>
+                <h2>
+                    <span>R3 y R4: Informes y Resoluciones</span>
+                    <div class="descargas">
+                        <a class="btn-descarga" href="SSD_DGA_TODAS_REGIONES_2026.csv" download="SSD_DGA_TODAS_REGIONES_2026.csv">📥 Planilla R3/R4 (CSV)</a>
+                    </div>
+                </h2>
                 <div class="formula-box">
                     <strong>R3 (SSD):</strong> Informes Técnicos emitidos y numerados (N° Doc &gt; 0) en año 2026 por el área de negocio <strong>DARH</strong>.
                 </div>
@@ -214,8 +229,13 @@
 
         <!-- SECCIÓN R6 -->
         <div class="card" style="border-top-color: #9b59b6;">
-            <h2>R6: Reporte de Resueltos por Año y Tipo</h2>
-            <p class="desc">Histórico completo de expedientes únicos que terminaron su tramitación (solo Resueltos: Aprobados, Denegados o Desistidos).</p>
+            <h2>
+                <span>R6: Reporte de Resueltos por Año y Tipo</span>
+                <div class="descargas">
+                    <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Planilla R6 (Excel)</a>
+                </div>
+            </h2>
+            <p class="desc">Histórico de expedientes únicos resueltos. <strong>Año 2026 alineado con R1 (incluye PT adicional).</strong></p>
 
             <div class="r6-toolbar">
                 <div>
@@ -225,7 +245,7 @@
                     </select>
                 </div>
                 <div style="font-size:12px; color:#555;">
-                    Cuenta expedientes <strong>únicos</strong> (compuesto Número Resolución + Fecha Resolución = 1). Solo estado final <strong>Aprobado / Denegado / Desistido</strong>.
+                    Histórico deduplicado por Número Resolución + Fecha Resolución. Estado final <strong>Aprobado / Denegado / Desistido</strong>. 2026 = total R1.
                 </div>
             </div>
 
@@ -268,7 +288,12 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
             <!-- R8 -->
             <div class="card" style="border-top-color: #1abc9c;">
-                <h2>R8: Obras (VP y VC)</h2>
+                <h2>
+                    <span>R8: Obras (VP y VC)</span>
+                    <div class="descargas">
+                        <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Excel</a>
+                    </div>
+                </h2>
 
                 <div class="title-sec">Modificación de Cauce (VP)</div>
                 <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center;">
@@ -307,7 +332,13 @@
 
             <!-- R9 -->
             <div class="card" style="border-top-color: #f1c40f;">
-                <h2>R9: Reporte de DP</h2>
+                <h2>
+                    <span>R9: Reporte de DP</span>
+                    <div class="descargas">
+                        <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Excel</a>
+                        <a class="btn-descarga" href="Reporte_Expedientes_PT_2026-12-18.xlsx" download="Reporte_Expedientes_PT_2026-12-18.xlsx">📥 PT</a>
+                    </div>
+                </h2>
                 <p class="desc">Peticiones de Perfeccionamiento de Títulos.</p>
                 <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center; margin-top: 20px;">
                     <div class="stat main-kpi">
@@ -328,7 +359,12 @@
 
             <!-- R11 -->
             <div class="card" style="border-top-color: #e74c3c;">
-                <h2>R11: Cambio Pto. Captación</h2>
+                <h2>
+                    <span>R11: Cambio Pto. Captación</span>
+                    <div class="descargas">
+                        <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Excel</a>
+                    </div>
+                </h2>
 
                 <div class="title-sec">Traslado (VT)</div>
                 <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center;">
@@ -368,9 +404,9 @@
 
     </div>
 
-    <script src="app.js?v=17"></script>
+    <script src="app.js?v=18"></script>
 
-    <!-- PROCESAMIENTO R3 SSD -->
+    <!-- PROCESAMIENTO R3 SSD (igual que antes) -->
     <script>
     (function () {
         const CODIGOS = ["ND", "VT", "VPC", "VP", "VC", "NR", "VV", "VF", "NC", "VFEI", "PT"];
