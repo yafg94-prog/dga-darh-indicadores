@@ -1,6 +1,7 @@
 /* =========================================================
    Dashboard Sábana S2 (Data Lake DARH) - app.js
-   Incluye R1, R2, R3(ref), R4, R5 CPA, R6, R8, R9, R11
+   R4 corregido: todas las resoluciones 2026 con número y fecha
+   + desglose por estado y región
    ========================================================= */
 (function () {
     "use strict";
@@ -18,8 +19,8 @@
     let excel2026ByType = {};
     let r6ExcelCodesSet = new Set();
 
-    // R4 resoluciones únicas 2026
-    let r4ResSet = new Set();
+    // R4: resoluciones únicas 2026
+    let r4ResMap = new Map();
     let r4ResolucionesCount = 0;
 
     // PT
@@ -167,6 +168,20 @@
         if (resultado === "DESISTIDO") return "Desistida";
         if (resultado === "RESUELTO") return "Resuelta";
         return resultado || "Otro";
+    }
+
+    /* ---------- R4: clasificación estado resolución ---------- */
+    function clasificarEstadoResolucionR4(txt) {
+        const e = norm(txt);
+        if (!e) return "SIN ESTADO";
+
+        if (/APROBAD|ACOGID|FAVORABLE|OTORGAD|CONCEDID|AUTORIZAD/.test(e)) return "APROBADA";
+        if (/DENEGAD|RECHAZAD|DESFAVORABLE|INADMISIB|NEGAD|REBOLS/.test(e)) return "DENEGADA";
+        if (/DESISTID|DESISTIMIENTO|ABANDON/.test(e)) return "DESISTIDA";
+        if (/DELEGAD|DELEGACION|DELEGA/.test(e)) return "DELEGADA";
+
+        if (/ARCHIVAD|ELIMINAD|CERRAD|TERMINAD|FINALIZAD|RESUELT|CONCLUID/.test(e)) return "OTRA";
+        return "OTRA";
     }
 
     /* ---------- fechas ---------- */
@@ -517,7 +532,7 @@
         }
     }
 
-    /* ---------- Excel datos_darh.xlsx (R4, R6, R8-R11) ---------- */
+    /* ---------- Excel datos_darh.xlsx ---------- */
     async function cargarFilasExcelR6() {
         if (!window.XLSX || !XLSX.read) return null;
 
@@ -568,7 +583,7 @@
     function procesarFilasExcelR6(rows) {
         r6Records = [];
         r6ExcelCodesSet = new Set();
-        r4ResSet = new Set();
+        r4ResMap = new Map();
         r4ResolucionesCount = 0;
 
         excel2026ByType = {
@@ -594,16 +609,17 @@
         const colsAnio = findCols(/^(ANO|ANIO|YEAR|PERIODO)$/);
         const colsUnidad = findCols(/UNIDAD.*RESOL|UNIDAD.*DOCUMENTO|UNIDAD RESOLUCION/);
 
-        let colsNumRes = findCols(/NUMERO.*R|NUMERO.*RES|NRO.*RES|NUM.*RESOL|NDOC|NUMERODOC|NUMERO.*DOC/);
-        let colsFechaResM = findCols(/FECHA.*RES|FECHA.*RESOL|FECHA.*DICTAMEN|FDOC|FECHA.*DOC/);
+        // Columnas de Número Resolución y Fecha Resolución (priorizar las correctas)
+        const colsNumRes = findCols(/NUMERO.*(RES|R)|NRO.*(RES|R)|N.*RESOL|NUM.*RESOL|RESOLUCION.*(NUM|NRO)|NUMERORESOL|NUMEROR/);
+        const colsFechaResM = findCols(/FECHA.*(RES|RESOL|DICTAMEN)|FECHARES|FECHARESOL/);
 
         let colL = null;
         if (colsNumRes.length > 0) colL = colsNumRes[0];
-        else if (headers.length > 11) colL = headers[11];
+        else if (headers.length > 11) colL = headers[11]; // Respaldo: columna L "Número R"
 
         let colM = null;
         if (colsFechaResM.length > 0) colM = colsFechaResM[0];
-        else if (headers.length > 12) colM = headers[12];
+        else if (headers.length > 12) colM = headers[12]; // Respaldo: columna M "Fecha Res"
 
         const colA = headers.length > 0 ? headers[0] : null;
 
@@ -620,7 +636,7 @@
             if (!region) region = "SIN REGIÓN";
             else if (/^\d+$/.test(region)) region = "REGIÓN " + region;
 
-            // Resolución / Documento
+            // Número resolución (priorizar columnas de resolución, no N° Doc)
             let numRawR4 = "";
             for (const c of colsNumRes) {
                 const v = limpiar(row[c]);
@@ -628,6 +644,7 @@
             }
             if (!numRawR4 && colL) numRawR4 = limpiar(row[colL]);
 
+            // Fecha resolución (priorizar Fecha Res / Fecha Resolución)
             let fechaRawR4 = "";
             for (const c of colsFechaResM) {
                 const v = limpiar(row[c]);
@@ -635,28 +652,52 @@
             }
             if (!fechaRawR4 && colM) fechaRawR4 = limpiar(row[colM]);
 
-            const numKey = normalizarNumeroClave(numRawR4);
-            const fechaKey = normalizarFechaClave(fechaRawR4);
-
             let anioRes = extraerAnioDeValor(fechaRawR4);
             if (!anioRes) {
                 for (const c of colsFechaRes) { anioRes = extraerAnioDeValor(row[c]); if (anioRes) break; }
             }
+            if (!anioRes) {
+                for (const c of colsFechaGen) { anioRes = extraerAnioDeValor(row[c]); if (anioRes) break; }
+            }
 
-            /* --- R4 --- */
+            const numKey = normalizarNumeroClave(numRawR4);
+            const fechaKey = normalizarFechaClave(fechaRawR4);
+
+            /* --- R4: todas las resoluciones únicas 2026 con número y fecha --- */
             if (Number(anioRes) === 2026 && numeroResolucionValido(numRawR4)) {
                 let unidad = "";
                 for (const c of colsUnidad) {
                     const v = limpiar(row[c]);
                     if (v) { unidad = v.toUpperCase(); break; }
                 }
-                if (!unidad) unidad = region || "SIN UNIDAD";
 
-                const keyRes = norm(unidad) + "|" + numKey + "|" + fechaKey;
-                r4ResSet.add(keyRes);
+                let estadoRaw = "";
+                for (const c of colsEstado) {
+                    const v = limpiar(row[c]);
+                    if (v) { estadoRaw = v; break; }
+                }
+                const estadoClasif = clasificarEstadoResolucionR4(estadoRaw);
+
+                const keyRes = norm(unidad || region || "SIN UNIDAD") + "|" + numKey + "|" + (fechaKey || String(anioRes));
+
+                if (!r4ResMap.has(keyRes)) {
+                    r4ResMap.set(keyRes, {
+                        region: region || "SIN REGIÓN",
+                        estadoClasif: estadoClasif,
+                        estadoRaw: estadoRaw,
+                        num: numRawR4,
+                        fecha: fechaRawR4
+                    });
+                } else {
+                    const ex = r4ResMap.get(keyRes);
+                    if (ex.estadoClasif === "OTRA" && estadoClasif !== "OTRA") {
+                        ex.estadoClasif = estadoClasif;
+                        ex.estadoRaw = estadoRaw;
+                    }
+                }
             }
 
-            /* --- R6 --- */
+            /* --- R6: solo expedientes resueltos --- */
             const estadoTxt = colsEstado.map(c => row[c]).join(" ");
             const resultado = clasificarEstadoResuelto(estadoTxt);
             if (!resultado) continue;
@@ -709,7 +750,7 @@
             }
         }
 
-        r4ResolucionesCount = r4ResSet.size;
+        r4ResolucionesCount = r4ResMap.size;
 
         for (const rec of uniqueByKey.values()) {
             if (!rec.resultado || !rec.anio) continue;
@@ -730,6 +771,79 @@
                 excel2026ByType[bucket].estados_2026[lbl] =
                     (excel2026ByType[bucket].estados_2026[lbl] || 0) + 1;
             }
+        }
+    }
+
+    /* ---------- Render R4 ---------- */
+    function renderR4() {
+        const total = r4ResMap.size;
+
+        let ap = 0, de = 0, ds = 0, del = 0, otras = 0;
+        const porRegion = {};
+
+        for (const item of r4ResMap.values()) {
+            const reg = item.region || "SIN REGIÓN";
+            if (!porRegion[reg]) {
+                porRegion[reg] = { total: 0, aprobadas: 0, denegadas: 0, desistidas: 0, delegadas: 0, otras: 0 };
+            }
+            porRegion[reg].total++;
+
+            const est = item.estadoClasif;
+            if (est === "APROBADA") { ap++; porRegion[reg].aprobadas++; }
+            else if (est === "DENEGADA") { de++; porRegion[reg].denegadas++; }
+            else if (est === "DESISTIDA") { ds++; porRegion[reg].desistidas++; }
+            else if (est === "DELEGADA") { del++; porRegion[reg].delegadas++; }
+            else { otras++; porRegion[reg].otras++; }
+        }
+
+        setText("r4_resoluciones", fmtNum(total));
+        setText("r4_aprobadas", fmtNum(ap));
+        setText("r4_denegadas", fmtNum(de));
+        setText("r4_desistidas", fmtNum(ds));
+        setText("r4_delegadas", fmtNum(del));
+        setText("r4_otras", fmtNum(otras));
+
+        const elDes = getEl("r4_desglose_estados");
+        if (elDes) {
+            elDes.innerHTML = `
+                <strong>Total Resoluciones Dictadas 2026:</strong> ${fmtNum(total)} 
+                &nbsp;|&nbsp; <strong>Aprobadas:</strong> ${fmtNum(ap)} 
+                &nbsp;|&nbsp; <strong>Denegadas:</strong> ${fmtNum(de)} 
+                &nbsp;|&nbsp; <strong>Desistidas:</strong> ${fmtNum(ds)} 
+                &nbsp;|&nbsp; <strong>Delegadas:</strong> ${fmtNum(del)} 
+                &nbsp;|&nbsp; <strong>Otras / Sin Estado:</strong> ${fmtNum(otras)}
+            `;
+        }
+
+        const tbody = getEl("r4_tbody_regiones");
+        const tfoot = getEl("r4_tfoot_regiones");
+        if (tbody) {
+            const filas = Object.entries(porRegion)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([reg, o]) => `
+                    <tr>
+                        <td style="text-align:left;">${reg}</td>
+                        <td><strong>${o.total}</strong></td>
+                        <td style="color:#27ae60; font-weight:600;">${o.aprobadas}</td>
+                        <td style="color:#e74c3c; font-weight:600;">${o.denegadas}</td>
+                        <td style="color:#f39c12; font-weight:600;">${o.desistidas}</td>
+                        <td style="color:#3498db; font-weight:600;">${o.delegadas}</td>
+                        <td style="color:#666; font-weight:600;">${o.otras}</td>
+                    </tr>
+                `).join("");
+
+            tbody.innerHTML = filas || `<tr><td colspan="7">Sin resoluciones 2026</td></tr>`;
+        }
+        if (tfoot) {
+            tfoot.innerHTML = `<tr>
+                <td>TOTAL GENERAL</td>
+                <td>${fmtNum(total)}</td>
+                <td>${fmtNum(ap)}</td>
+                <td>${fmtNum(de)}</td>
+                <td>${fmtNum(ds)}</td>
+                <td>${fmtNum(del)}</td>
+                <td>${fmtNum(otras)}</td>
+            </tr>`;
         }
     }
 
@@ -796,6 +910,8 @@
     async function inicializarR6(data) {
         r6Records = [];
         r6ExcelCodesSet = new Set();
+        r4ResMap = new Map();
+        r4ResolucionesCount = 0;
         r6Mode = "none";
         r6AggPorAnio = {};
         r6AggPorTipo = {};
@@ -960,7 +1076,6 @@
             Object.entries(r6AggPorTipo).forEach(([t, n]) => { porTipo[t] = n; });
         }
 
-        // Alineación 2026 con R1
         const base2026Total = (r1Base.c1 + r1Base.c2 + r1Base.c3 + r1Base.c4) || 0;
         const ptTotal = ptData2026.total || 0;
         const targetGlobal2026 = totalR1ConPT || (base2026Total + ptTotal);
@@ -1290,6 +1405,11 @@
         if (/RESUELT|FINALIZ|CERRAD|TERMINAD|EGRES|ARCHIVAD|CONCLUID|APROBAD|ACOGID|DENEGAD|DESISTID|RECHAZAD|NO\s+ACOGID|INADMISIB/.test(e)) {
             return "EGRESO";
         }
+
+        if (/EN\s+PROCESO\s+ANALISIS|EN\s+PROCESO\s+DE\s+ANALISIS|EN\s+ANALISIS|EN\s+REVISION|EN\s+ESTUDIO|EN\s+EVALUACION/.test(e)) {
+            return "ANALISIS";
+        }
+
         return "PENDIENTE";
     }
 
@@ -1331,7 +1451,10 @@
         const cNumero = findCol(/NUMEROSOLICITUD/) || headers[0];
 
         const unique = new Set();
-        let ingresos = 0, egresos = 0, pendientes = 0;
+        let ingresos = 0;
+        let egresos = 0;
+        let enAnalisis = 0;
+        let pendientesOtros = 0;
 
         const porRegion = {};
         const porProcedencia = {};
@@ -1353,23 +1476,37 @@
             const procedencia = limpiar(row[cProcedencia] || "Sin Procedencia");
 
             ingresos++;
-            if (clasif === "EGRESO") egresos++; else pendientes++;
 
-            if (!porRegion[region]) porRegion[region] = { total: 0, egresos: 0, pendientes: 0 };
+            if (clasif === "EGRESO") egresos++;
+            else if (clasif === "ANALISIS") enAnalisis++;
+            else pendientesOtros++;
+
+            if (!porRegion[region]) {
+                porRegion[region] = { total: 0, egresos: 0, analisis: 0, pendientesOtros: 0 };
+            }
             porRegion[region].total++;
-            if (clasif === "EGRESO") porRegion[region].egresos++; else porRegion[region].pendientes++;
+            if (clasif === "EGRESO") porRegion[region].egresos++;
+            else if (clasif === "ANALISIS") porRegion[region].analisis++;
+            else porRegion[region].pendientesOtros++;
 
-            if (!porProcedencia[procedencia]) porProcedencia[procedencia] = { total: 0, egresos: 0, pendientes: 0 };
+            if (!porProcedencia[procedencia]) {
+                porProcedencia[procedencia] = { total: 0, egresos: 0, analisis: 0, pendientesOtros: 0 };
+            }
             porProcedencia[procedencia].total++;
-            if (clasif === "EGRESO") porProcedencia[procedencia].egresos++; else porProcedencia[procedencia].pendientes++;
+            if (clasif === "EGRESO") porProcedencia[procedencia].egresos++;
+            else if (clasif === "ANALISIS") porProcedencia[procedencia].analisis++;
+            else porProcedencia[procedencia].pendientesOtros++;
 
             const estadoNorm = estadoTxt ? limpiar(estadoTxt) : "Sin Estado";
             porEstado[estadoNorm] = (porEstado[estadoNorm] || 0) + 1;
         }
 
+        const pendientesTotal = enAnalisis + pendientesOtros;
+
         setText("r5_ingresos", fmtNum(ingresos));
         setText("r5_egresos", fmtNum(egresos));
-        setText("r5_pendientes", fmtNum(pendientes));
+        setText("r5_analisis", fmtNum(enAnalisis));
+        setText("r5_pendientes", fmtNum(pendientesTotal));
 
         const elDes = getEl("r5_desglose");
         if (elDes) {
@@ -1381,8 +1518,9 @@
             elDes.innerHTML = `
                 <strong>Total Solicitudes CPA 2026:</strong> ${fmtNum(ingresos)} 
                 &nbsp;|&nbsp; <strong>Egresos:</strong> ${fmtNum(egresos)} 
-                &nbsp;|&nbsp; <strong>Pendientes:</strong> ${fmtNum(pendientes)}<br>
-                <span style="display:inline-block; margin-top:4px;"><strong>Estados presentes:</strong> ${partesEstado || "Sin datos"}</span>
+                &nbsp;|&nbsp; <strong>En Proceso Análisis:</strong> ${fmtNum(enAnalisis)} 
+                &nbsp;|&nbsp; <strong>Pendientes (Total):</strong> ${fmtNum(pendientesTotal)} <em>(incluye En Proceso Análisis + Pendiente: ${fmtNum(pendientesOtros)})</em><br>
+                <span style="display:inline-block; margin-top:4px;"><strong>Detalle por estado en planilla:</strong> ${partesEstado || "Sin datos"}</span>
             `;
         }
 
@@ -1390,15 +1528,18 @@
         if (tbodyProc) {
             const filas = Object.entries(porProcedencia)
                 .sort((a, b) => b[1].total - a[1].total)
-                .map(([proc, o]) => `
+                .map(([proc, o]) => {
+                    const pendTot = o.analisis + o.pendientesOtros;
+                    return `
                     <tr>
                         <td style="text-align:left;">${proc}</td>
                         <td><strong>${o.total}</strong></td>
                         <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
-                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
-                    </tr>
-                `).join("");
-            tbodyProc.innerHTML = filas || `<tr><td colspan="4">Sin registros</td></tr>`;
+                        <td style="color:#3498db; font-weight:600;">${o.analisis}</td>
+                        <td style="color:#f39c12; font-weight:600;">${pendTot}</td>
+                    </tr>`;
+                }).join("");
+            tbodyProc.innerHTML = filas || `<tr><td colspan="5">Sin registros</td></tr>`;
         }
 
         const tbodyReg = getEl("r5_tbody_regiones");
@@ -1406,22 +1547,26 @@
         if (tbodyReg) {
             const filas = Object.entries(porRegion)
                 .sort((a, b) => b[1].total - a[1].total)
-                .map(([reg, o]) => `
+                .map(([reg, o]) => {
+                    const pendTot = o.analisis + o.pendientesOtros;
+                    return `
                     <tr>
                         <td style="text-align:left;">${reg}</td>
                         <td><strong>${o.total}</strong></td>
                         <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
-                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
-                    </tr>
-                `).join("");
-            tbodyReg.innerHTML = filas || `<tr><td colspan="4">Sin registros</td></tr>`;
+                        <td style="color:#3498db; font-weight:600;">${o.analisis}</td>
+                        <td style="color:#f39c12; font-weight:600;">${pendTot}</td>
+                    </tr>`;
+                }).join("");
+            tbodyReg.innerHTML = filas || `<tr><td colspan="5">Sin registros</td></tr>`;
         }
         if (tfootReg) {
             tfootReg.innerHTML = `<tr>
                 <td>TOTAL GENERAL</td>
                 <td>${fmtNum(ingresos)}</td>
                 <td>${fmtNum(egresos)}</td>
-                <td>${fmtNum(pendientes)}</td>
+                <td>${fmtNum(enAnalisis)}</td>
+                <td>${fmtNum(pendientesTotal)}</td>
             </tr>`;
         }
 
@@ -1431,10 +1576,10 @@
             chartR5 = new Chart(ctx.getContext("2d"), {
                 type: "doughnut",
                 data: {
-                    labels: ["Egresos", "Pendientes"],
+                    labels: ["Egresos", "En Proceso Análisis", "Pendiente (otros)"],
                     datasets: [{
-                        data: [egresos, pendientes],
-                        backgroundColor: ["#27ae60", "#f39c12"]
+                        data: [egresos, enAnalisis, pendientesOtros],
+                        backgroundColor: ["#27ae60", "#3498db", "#f39c12"]
                     }]
                 },
                 options: {
@@ -1515,10 +1660,8 @@
             return pref + Object.entries(estados).map(([k, v]) => k + ": " + v).join(" | ");
         };
 
-        // R1
         try { renderR1(d); } catch (e) { console.error("[R1] Error:", e); }
 
-        // R2
         try {
             if (d.r2_reconsideraciones) {
                 setText("r2_total", d.r2_reconsideraciones.total || 0);
@@ -1530,19 +1673,15 @@
             await cargarReconsideracionesR2(d);
         } catch (e) { console.error("[R2] Error:", e); }
 
-        // R6 / Excel (calcula r4ResolucionesCount y excel2026ByType)
         try { await inicializarR6(d); } catch (e) { console.error("[R6] Error:", e); }
 
-        // R3 y R4
         try {
             if (!window.__R3_SSD_CALCULADO__) setText("r3_informes", d.r3_informes || 0);
-            setText("r4_resoluciones", fmtNum(r4ResolucionesCount));
+            renderR4();
         } catch (e) { console.error("[R3/R4] Error:", e); }
 
-        // R5 CPA
         try { await cargarSolicitudesCPA(); } catch (e) { console.error("[R5] Error:", e); }
 
-        // R8 VP / VC
         try {
             const vp = (d.r8_obras && d.r8_obras.VP) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
             const vpEx = excel2026ByType.VP || { resueltos_2026: 0, estados_2026: {} };
@@ -1567,7 +1706,6 @@
             if (elVc) elVc.innerHTML = vcTotal2026 > 0 ? generarDesgloseHTML(vcDesglose, "2026") : "Sin desglose 2026";
         } catch (e) { console.error("[R8] Error:", e); }
 
-        // R9 DP
         try {
             const dp = d.r9_dp || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
             const dpEx = excel2026ByType.DP || { resueltos_2026: 0, estados_2026: {} };
@@ -1590,7 +1728,6 @@
             if (el) el.innerHTML = totalDP > 0 ? generarDesgloseHTML(desDP, "2026") : "Sin desglose 2026";
         } catch (e) { console.error("[R9] Error:", e); }
 
-        // R11 VT / VPC
         try {
             const vt = (d.r11_traslados && d.r11_traslados.VT) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
             const vtEx = excel2026ByType.VT || { resueltos_2026: 0, estados_2026: {} };
