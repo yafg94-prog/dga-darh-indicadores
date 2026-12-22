@@ -1,15 +1,13 @@
 /* =========================================================
    Dashboard Sábana S2 (Data Lake DARH) - app.js
-   - R4: resoluciones dictadas 2026 desde datos_darh.xlsx (independiente de R1)
-   - R6: 2017-2025 calculado desde datos_darh (expedientes únicos) + PT;
-         2026 alineado con R1 (Base + PT)
-   - R8/R9/R11: desglose 2026 reconciliado con el total 2026
+   Incluye R1, R2, R3(ref), R4, R5 CPA, R6, R8, R9, R11
    ========================================================= */
 (function () {
     "use strict";
 
     let chartR6Anio = null;
     let chartR6Tipo = null;
+    let chartR5 = null;
 
     let r6Records = [];
     let r6Mode = "none";
@@ -20,7 +18,7 @@
     let excel2026ByType = {};
     let r6ExcelCodesSet = new Set();
 
-    // R4: resoluciones únicas dictadas 2026
+    // R4 resoluciones únicas 2026
     let r4ResSet = new Set();
     let r4ResolucionesCount = 0;
 
@@ -28,7 +26,7 @@
     let ptData2026 = { total: 0, porRegion: {}, porEstado: {} };
     let ptAllByCode = new Map();
 
-    // Base R1
+    // R1 base
     let r1Base = { meta: 9550, c1: 0, c2: 0, c3: 0, c4: 0, porRegion: {} };
     let totalR1ConPT = 0;
 
@@ -145,7 +143,6 @@
     function clasificarEstadoResuelto(txt) {
         const e = norm(txt);
         if (!e) return null;
-
         if (/ELIMINAD/.test(e)) return null;
 
         const esAprobado = /APROBAD|ACOGID|FAVORABLE|OTORGAD|CONCEDID|AUTORIZAD/.test(e);
@@ -259,7 +256,7 @@
         return true;
     }
 
-    /* ---------- regiones ---------- */
+    /* ---------- regiones PT ---------- */
     function obtenerCodigoRegionPT(row, codigoExp) {
         const cod = norm(codigoExp || row["CODIGOEXPEDIENTE"] || row["CODIGO EXPEDIENTE"] || "");
         let m = cod.match(/^PT[-_]?(\d{2})/);
@@ -520,7 +517,7 @@
         }
     }
 
-    /* ---------- Excel datos_darh.xlsx ---------- */
+    /* ---------- Excel datos_darh.xlsx (R4, R6, R8-R11) ---------- */
     async function cargarFilasExcelR6() {
         if (!window.XLSX || !XLSX.read) return null;
 
@@ -590,22 +587,21 @@
 
         const colsEstado = findCols(/ESTADO|RESULTADO|SITUACION|DICTAMEN|FALLO|DECISION/);
         const colsCodigoExp = findCols(/CODIGO.*EXP|COD.*EXP|EXPEDIENTE|^CODIGO$|^COD$/);
-        const colsFechaRes = findCols(/FECHA.*(RESOL|RESUEL|DICTAMEN|TERMINO|CIERRE|FIN)/);
+        const colsFechaRes = findCols(/FECHA.*(RESOL|RESUEL|DICTAMEN|TERMINO|CIERRE|FIN|DOC)/);
         const colsFechaGen = findCols(/FECHA/);
         const colsTipo = findCols(/TIPO|CODIGO|COD|MATERIA|PROCESO|ASUNTO|CLASIFICACION|SUBTIPO|EXPEDIENTE/);
         const colsRegion = findCols(/REGION|ZONA|PROVINCIA|TERRITORIO/);
         const colsAnio = findCols(/^(ANO|ANIO|YEAR|PERIODO)$/);
         const colsUnidad = findCols(/UNIDAD.*RESOL|UNIDAD.*DOCUMENTO|UNIDAD RESOLUCION/);
 
-        // L = Número Resolución / R
+        let colsNumRes = findCols(/NUMERO.*R|NUMERO.*RES|NRO.*RES|NUM.*RESOL|NDOC|NUMERODOC|NUMERO.*DOC/);
+        let colsFechaResM = findCols(/FECHA.*RES|FECHA.*RESOL|FECHA.*DICTAMEN|FDOC|FECHA.*DOC/);
+
         let colL = null;
-        const colsNumRes = findCols(/NUMERO.*R|NUMERO.*RES|NRO.*RES|NUM.*RESOL/);
         if (colsNumRes.length > 0) colL = colsNumRes[0];
         else if (headers.length > 11) colL = headers[11];
 
-        // M = Fecha Resolución
         let colM = null;
-        const colsFechaResM = findCols(/FECHA.*RES|FECHA.*RESOL|FECHA.*DICTAMEN/);
         if (colsFechaResM.length > 0) colM = colsFechaResM[0];
         else if (headers.length > 12) colM = headers[12];
 
@@ -624,19 +620,31 @@
             if (!region) region = "SIN REGIÓN";
             else if (/^\d+$/.test(region)) region = "REGIÓN " + region;
 
-            const numRaw = colL ? row[colL] : "";
-            const fechaRaw = colM ? row[colM] : "";
+            // Resolución / Documento
+            let numRawR4 = "";
+            for (const c of colsNumRes) {
+                const v = limpiar(row[c]);
+                if (v) { numRawR4 = v; break; }
+            }
+            if (!numRawR4 && colL) numRawR4 = limpiar(row[colL]);
 
-            const numKey = normalizarNumeroClave(numRaw);
-            const fechaKey = normalizarFechaClave(fechaRaw);
+            let fechaRawR4 = "";
+            for (const c of colsFechaResM) {
+                const v = limpiar(row[c]);
+                if (v) { fechaRawR4 = v; break; }
+            }
+            if (!fechaRawR4 && colM) fechaRawR4 = limpiar(row[colM]);
 
-            let anioRes = extraerAnioDeValor(fechaRaw);
+            const numKey = normalizarNumeroClave(numRawR4);
+            const fechaKey = normalizarFechaClave(fechaRawR4);
+
+            let anioRes = extraerAnioDeValor(fechaRawR4);
             if (!anioRes) {
                 for (const c of colsFechaRes) { anioRes = extraerAnioDeValor(row[c]); if (anioRes) break; }
             }
 
-            /* --- R4: Resoluciones dictadas 2026 --- */
-            if (Number(anioRes) === 2026 && numeroResolucionValido(numRaw)) {
+            /* --- R4 --- */
+            if (Number(anioRes) === 2026 && numeroResolucionValido(numRawR4)) {
                 let unidad = "";
                 for (const c of colsUnidad) {
                     const v = limpiar(row[c]);
@@ -648,7 +656,7 @@
                 r4ResSet.add(keyRes);
             }
 
-            /* --- R6: solo expedientes en estado final resueltos --- */
+            /* --- R6 --- */
             const estadoTxt = colsEstado.map(c => row[c]).join(" ");
             const resultado = clasificarEstadoResuelto(estadoTxt);
             if (!resultado) continue;
@@ -681,7 +689,6 @@
                 if (mTipo) tipo = mTipo[1];
             }
 
-            // Clave de expediente único: Código + N° Resolución + Fecha Resolución
             let key;
             if (codNorm && numKey && fechaKey) key = codNorm + "|" + numKey + "|" + fechaKey;
             else if (codNorm) key = "EXP|" + codNorm;
@@ -916,7 +923,6 @@
                 porTipo[rec.tipo] = (porTipo[rec.tipo] || 0) + 1;
             }
 
-            // PT histórico (2017-2025) no duplicado con Excel
             for (const pt of ptAllByCode.values()) {
                 if (!pt.anio || pt.anio < 2017 || pt.anio > 2025) continue;
                 if (!pt.resultado) continue;
@@ -954,7 +960,7 @@
             Object.entries(r6AggPorTipo).forEach(([t, n]) => { porTipo[t] = n; });
         }
 
-        // Alineación 2026 con R1 (Base + PT)
+        // Alineación 2026 con R1
         const base2026Total = (r1Base.c1 + r1Base.c2 + r1Base.c3 + r1Base.c4) || 0;
         const ptTotal = ptData2026.total || 0;
         const targetGlobal2026 = totalR1ConPT || (base2026Total + ptTotal);
@@ -1022,7 +1028,6 @@
             if (nota) nota.textContent = `Filtro por región: ${filtroRegion}`;
         }
 
-        // Totales finales (solo años 2017-2026)
         const anios = Object.keys(porAnio)
             .map(n => Number(n))
             .filter(n => n >= 2017 && n <= 2026)
@@ -1277,7 +1282,173 @@
         }
     }
 
-    /* ---------- Reconciliar desglose con total ---------- */
+    /* ---------- R5: Reporte Solicitudes CPA ---------- */
+    function clasificarEstadoSolicitudCPA(txt) {
+        const e = norm(txt);
+        if (!e) return "PENDIENTE";
+
+        if (/RESUELT|FINALIZ|CERRAD|TERMINAD|EGRES|ARCHIVAD|CONCLUID|APROBAD|ACOGID|DENEGAD|DESISTID|RECHAZAD|NO\s+ACOGID|INADMISIB/.test(e)) {
+            return "EGRESO";
+        }
+        return "PENDIENTE";
+    }
+
+    async function cargarSolicitudesCPA() {
+        const rutas = [
+            "DGA_Solicitudes.csv",
+            "./DGA_Solicitudes.csv",
+            "datos/DGA_Solicitudes.csv",
+            "../DGA_Solicitudes.csv"
+        ];
+
+        let data = null;
+        for (const ruta of rutas) {
+            try {
+                const resp = await fetch(ruta + "?t=" + Date.now(), { cache: "no-store" });
+                if (!resp.ok) continue;
+                const txt = await resp.text();
+                if (!txt || txt.trim().length < 50) continue;
+                if (/^\s*<!DOCTYPE/i.test(txt) || /<html/i.test(txt.slice(0, 300))) continue;
+                const delim = detectarDelimitadorCSV(txt);
+                const parsed = parseCSVApp(txt, delim);
+                if (parsed.length > 0) { data = parsed; break; }
+            } catch (e) {}
+        }
+
+        if (!data || !data.length) {
+            const elDes = getEl("r5_desglose");
+            if (elDes) elDes.innerHTML = `<span style="color:#c0392b;">No se pudo cargar <strong>DGA_Solicitudes.csv</strong>.</span>`;
+            return;
+        }
+
+        const headers = Object.keys(data[0] || {});
+        const findCol = (re) => headers.find(h => re.test(claveCol(h)));
+
+        const cEstado = findCol(/ESTADOSOLICITUD|ESTADO/) || headers[5];
+        const cRegion = findCol(/REGION/) || headers[8];
+        const cProcedencia = findCol(/PROCEDENCIA/) || headers[10];
+        const cAnio = findCol(/ANIOSOLICITUD|ANOSOLICITUD|ANO/) || headers[1];
+        const cNumero = findCol(/NUMEROSOLICITUD/) || headers[0];
+
+        const unique = new Set();
+        let ingresos = 0, egresos = 0, pendientes = 0;
+
+        const porRegion = {};
+        const porProcedencia = {};
+        const porEstado = {};
+
+        for (const row of data) {
+            const anioTxt = limpiar(row[cAnio] || "");
+            if (anioTxt && !/2026/.test(anioTxt)) continue;
+
+            const nroSol = limpiar(row[cNumero] || "");
+            const key = nroSol ? ("SOL|" + norm(nroSol)) : "";
+            if (key && unique.has(key)) continue;
+            if (key) unique.add(key);
+
+            const estadoTxt = row[cEstado] || "";
+            const clasif = clasificarEstadoSolicitudCPA(estadoTxt);
+
+            const region = limpiar(row[cRegion] || "Sin Región");
+            const procedencia = limpiar(row[cProcedencia] || "Sin Procedencia");
+
+            ingresos++;
+            if (clasif === "EGRESO") egresos++; else pendientes++;
+
+            if (!porRegion[region]) porRegion[region] = { total: 0, egresos: 0, pendientes: 0 };
+            porRegion[region].total++;
+            if (clasif === "EGRESO") porRegion[region].egresos++; else porRegion[region].pendientes++;
+
+            if (!porProcedencia[procedencia]) porProcedencia[procedencia] = { total: 0, egresos: 0, pendientes: 0 };
+            porProcedencia[procedencia].total++;
+            if (clasif === "EGRESO") porProcedencia[procedencia].egresos++; else porProcedencia[procedencia].pendientes++;
+
+            const estadoNorm = estadoTxt ? limpiar(estadoTxt) : "Sin Estado";
+            porEstado[estadoNorm] = (porEstado[estadoNorm] || 0) + 1;
+        }
+
+        setText("r5_ingresos", fmtNum(ingresos));
+        setText("r5_egresos", fmtNum(egresos));
+        setText("r5_pendientes", fmtNum(pendientes));
+
+        const elDes = getEl("r5_desglose");
+        if (elDes) {
+            const partesEstado = Object.entries(porEstado)
+                .sort((a, b) => b[1] - a[1])
+                .map(([k, v]) => `<strong>${k}:</strong> ${v}`)
+                .join(" | ");
+
+            elDes.innerHTML = `
+                <strong>Total Solicitudes CPA 2026:</strong> ${fmtNum(ingresos)} 
+                &nbsp;|&nbsp; <strong>Egresos:</strong> ${fmtNum(egresos)} 
+                &nbsp;|&nbsp; <strong>Pendientes:</strong> ${fmtNum(pendientes)}<br>
+                <span style="display:inline-block; margin-top:4px;"><strong>Estados presentes:</strong> ${partesEstado || "Sin datos"}</span>
+            `;
+        }
+
+        const tbodyProc = getEl("r5_tbody_procedencia");
+        if (tbodyProc) {
+            const filas = Object.entries(porProcedencia)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([proc, o]) => `
+                    <tr>
+                        <td style="text-align:left;">${proc}</td>
+                        <td><strong>${o.total}</strong></td>
+                        <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
+                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
+                    </tr>
+                `).join("");
+            tbodyProc.innerHTML = filas || `<tr><td colspan="4">Sin registros</td></tr>`;
+        }
+
+        const tbodyReg = getEl("r5_tbody_regiones");
+        const tfootReg = getEl("r5_tfoot_regiones");
+        if (tbodyReg) {
+            const filas = Object.entries(porRegion)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([reg, o]) => `
+                    <tr>
+                        <td style="text-align:left;">${reg}</td>
+                        <td><strong>${o.total}</strong></td>
+                        <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
+                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
+                    </tr>
+                `).join("");
+            tbodyReg.innerHTML = filas || `<tr><td colspan="4">Sin registros</td></tr>`;
+        }
+        if (tfootReg) {
+            tfootReg.innerHTML = `<tr>
+                <td>TOTAL GENERAL</td>
+                <td>${fmtNum(ingresos)}</td>
+                <td>${fmtNum(egresos)}</td>
+                <td>${fmtNum(pendientes)}</td>
+            </tr>`;
+        }
+
+        const ctx = getEl("grafico_r5_estado");
+        if (ctx && window.Chart) {
+            if (chartR5) { try { chartR5.destroy(); } catch (e) {} chartR5 = null; }
+            chartR5 = new Chart(ctx.getContext("2d"), {
+                type: "doughnut",
+                data: {
+                    labels: ["Egresos", "Pendientes"],
+                    datasets: [{
+                        data: [egresos, pendientes],
+                        backgroundColor: ["#27ae60", "#f39c12"]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: { display: true, text: "Estado de Solicitudes CPA 2026" },
+                        legend: { position: "top" }
+                    }
+                }
+            });
+        }
+    }
+
+    /* ---------- Reconciliación desglose con total ---------- */
     function reconciliarDesglose(total, estados) {
         const out = {};
         let suma = 0;
@@ -1295,7 +1466,6 @@
             const k = "Indeterminado / Sin Denominación";
             out[k] = (out[k] || 0) + (total - suma);
         } else if (suma > total && total >= 0) {
-            // Si el desglose excede el total, escalar proporcionalmente
             const factor = total / suma;
             const out2 = {};
             let accum = 0;
@@ -1311,7 +1481,7 @@
         return out;
     }
 
-    /* ---------- Carga indicadores ---------- */
+    /* ---------- carga indicadores ---------- */
     async function obtenerIndicadores() {
         const rutas = [
             "indicadores.json",
@@ -1360,7 +1530,7 @@
             await cargarReconsideracionesR2(d);
         } catch (e) { console.error("[R2] Error:", e); }
 
-        // R6 / Excel (también calcula r4ResolucionesCount y excel2026ByType)
+        // R6 / Excel (calcula r4ResolucionesCount y excel2026ByType)
         try { await inicializarR6(d); } catch (e) { console.error("[R6] Error:", e); }
 
         // R3 y R4
@@ -1369,7 +1539,10 @@
             setText("r4_resoluciones", fmtNum(r4ResolucionesCount));
         } catch (e) { console.error("[R3/R4] Error:", e); }
 
-        // R8 OBRAS (VP y VC)
+        // R5 CPA
+        try { await cargarSolicitudesCPA(); } catch (e) { console.error("[R5] Error:", e); }
+
+        // R8 VP / VC
         try {
             const vp = (d.r8_obras && d.r8_obras.VP) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
             const vpEx = excel2026ByType.VP || { resueltos_2026: 0, estados_2026: {} };
@@ -1394,7 +1567,7 @@
             if (elVc) elVc.innerHTML = vcTotal2026 > 0 ? generarDesgloseHTML(vcDesglose, "2026") : "Sin desglose 2026";
         } catch (e) { console.error("[R8] Error:", e); }
 
-        // R9 DP (datos_darh + PT 2026)
+        // R9 DP
         try {
             const dp = d.r9_dp || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
             const dpEx = excel2026ByType.DP || { resueltos_2026: 0, estados_2026: {} };
@@ -1417,7 +1590,7 @@
             if (el) el.innerHTML = totalDP > 0 ? generarDesgloseHTML(desDP, "2026") : "Sin desglose 2026";
         } catch (e) { console.error("[R9] Error:", e); }
 
-        // R11 TRASLADOS (VT y VPC)
+        // R11 VT / VPC
         try {
             const vt = (d.r11_traslados && d.r11_traslados.VT) || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
             const vtEx = excel2026ByType.VT || { resueltos_2026: 0, estados_2026: {} };
