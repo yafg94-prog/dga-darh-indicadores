@@ -80,7 +80,9 @@
             <p>Fuentes: F3 (SNIA), F4 (SSD), F7 (Excel)</p>
         </header>
 
-        <!-- SECCIÓN R1 -->
+        <!-- ==========================================
+             SECCIÓN R1: CDC Y GESTIÓN (META 2026)
+             ========================================== -->
         <div class="card" style="border-top-color: #27ae60;">
             <h2>
                 <span>R1: Reporte gestión DARH (CDC) - Meta 2026</span>
@@ -142,8 +144,11 @@
             </table>
         </div>
 
-        <!-- SECCIÓN R2 y R4 -->
+        <!-- ==========================================
+             SECCIÓN R2 y R4 (dos columnas)
+             ========================================== -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+
             <!-- R2 -->
             <div class="card" style="border-top-color: #3498db; margin-bottom: 0;">
                 <h2>
@@ -176,31 +181,32 @@
                 </div>
             </div>
 
-            <!-- R4 -->
+            <!-- R4 (independiente de R1) -->
             <div class="card" style="border-top-color: #e67e22; margin-bottom: 0;">
                 <h2>
-                    <span>R4: Resoluciones Dictadas</span>
+                    <span>R4: Resoluciones Dictadas 2026</span>
                     <div class="descargas">
                         <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Planilla Base (Excel)</a>
-                        <a class="btn-descarga" href="Reporte_Expedientes_PT_2026-12-18.xlsx" download="Reporte_Expedientes_PT_2026-12-18.xlsx">📥 Planilla PT Adicional</a>
                     </div>
                 </h2>
                 <div class="formula-box">
-                    <strong>Lógica R4:</strong> Resoluciones Dictadas en el año 2026, alineado con el total de <strong>R1</strong> (Base + PT Adicional 2026).
+                    <strong>R4:</strong> Resoluciones dictadas en el año 2026 según planilla base <code>datos_darh.xlsx</code> (resoluciones únicas por Unidad/Región + Número + Fecha).
                 </div>
 
                 <div style="text-align:center; background:#f8f9fa; padding:26px 15px; border-radius:10px; border-left:5px solid #003366; margin:15px 0;">
-                    <h3 style="margin:0 0 8px 0; color:#666; font-size:12px; text-transform:uppercase;">Total Resoluciones Dictadas 2026</h3>
+                    <h3 style="margin:0 0 8px 0; color:#666; font-size:12px; text-transform:uppercase;">Resoluciones Dictadas 2026</h3>
                     <p id="r4_resoluciones" style="font-size:40px; margin:0; font-weight:bold; color:#003366;">0</p>
                 </div>
 
                 <div class="desglose">
-                    <strong>Fuente:</strong> Planilla Base <code>datos_darh.xlsx</code> + Planilla Adicional <code>Reporte_Expedientes_PT_2026-12-18.xlsx</code> (Resueltos 2026).
+                    <strong>Fuente:</strong> <code>datos_darh.xlsx</code> — columna Número Resolución + Fecha Resolución del año 2026.
                 </div>
             </div>
         </div>
 
-        <!-- SECCIÓN R3 -->
+        <!-- ==========================================
+             SECCIÓN R3: INFORMES TÉCNICOS DARH
+             ========================================== -->
         <div class="card" style="border-top-color: #e67e22;">
             <h2>
                 <span>R3: Informes Técnicos DARH</span>
@@ -262,7 +268,9 @@
             </div>
         </div>
 
-        <!-- SECCIÓN R6 -->
+        <!-- ==========================================
+             SECCIÓN R6: RESUELTOS POR AÑO Y TIPO
+             ========================================== -->
         <div class="card" style="border-top-color: #9b59b6;">
             <h2>
                 <span>R6: Reporte de Resueltos por Año y Tipo</span>
@@ -270,7 +278,7 @@
                     <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Planilla R6 (Excel)</a>
                 </div>
             </h2>
-            <p class="desc">Histórico de <strong>expedientes únicos</strong> (por Código de Expediente) resueltos por año. <strong>2026 alineado con R1 (Base + PT).</strong></p>
+            <p class="desc">Expedientes únicos resueltos. <strong>2017–2025 calculados desde datos_darh.xlsx; 2026 alineado con R1 (Base + PT).</strong></p>
             <div id="r6_nota_2026" style="font-size:12px; color:#003366; font-weight:600; margin-bottom:8px; text-align:center;"></div>
 
             <div class="r6-toolbar">
@@ -281,12 +289,12 @@
                     </select>
                 </div>
                 <div style="font-size:12px; color:#555;">
-                    Todos los años deduplicados por <strong>Código de Expediente</strong> (mismo criterio que R1). Estado final <strong>Aprobado / Denegado / Desistido</strong>. 2026 = total R1.
+                    Años 2017–2025: expedientes únicos desde <code>datos_darh.xlsx</code> + PT. 2026 = total R1 (Base + PT). Estado final <strong>Aprobado / Denegado / Desistido</strong>.
                 </div>
             </div>
 
             <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 10px;">
-                <div class="stat" style="border-left-color: #9b59b6;"><h3>Total Resueltos (Histórico)</h3><p id="r6_total_resueltos">0</p></div>
+                <div class="stat" style="border-left-color: #9b59b6;"><h3>Total Resueltos (2017–2026)</h3><p id="r6_total_resueltos">0</p></div>
                 <div class="stat" style="border-left-color: #27ae60;"><h3>Aprobados</h3><p id="r6_aprobados" style="color:#27ae60;">0</p></div>
                 <div class="stat" style="border-left-color: #e74c3c;"><h3>Denegados</h3><p id="r6_denegados" style="color:#e74c3c;">0</p></div>
                 <div class="stat" style="border-left-color: #f39c12;"><h3>Desistidos</h3><p id="r6_desistidos" style="color:#f39c12;">0</p></div>
@@ -321,9 +329,12 @@
             </div>
         </div>
 
-        <!-- SECCIÓN R8, R9, R11 -->
+        <!-- ==========================================
+             SECCIÓN R8, R9, R11 (DETALLADOS)
+             ========================================== -->
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
-            <!-- R8 -->
+
+            <!-- R8: OBRAS -->
             <div class="card" style="border-top-color: #1abc9c;">
                 <h2>
                     <span>R8: Obras (VP y VC)</span>
@@ -367,7 +378,7 @@
                 <div class="desglose" id="r8_vc_estados">Cargando...</div>
             </div>
 
-            <!-- R9 -->
+            <!-- R9: DP -->
             <div class="card" style="border-top-color: #f1c40f;">
                 <h2>
                     <span>R9: Reporte de DP</span>
@@ -394,7 +405,7 @@
                 <div class="desglose" id="r9_estados">Cargando...</div>
             </div>
 
-            <!-- R11 -->
+            <!-- R11: TRASLADOS -->
             <div class="card" style="border-top-color: #e74c3c;">
                 <h2>
                     <span>R11: Cambio Pto. Captación</span>
@@ -441,9 +452,11 @@
 
     </div>
 
-    <script src="app.js?v=21"></script>
+    <script src="app.js?v=22"></script>
 
-    <!-- PROCESAMIENTO R3 SSD -->
+    <!-- =========================================================
+         PROCESAMIENTO DIRECTO DE R3 DESDE SSD_DGA_TODAS_REGIONES_2026.csv
+         ========================================================= -->
     <script>
     (function () {
         const CODIGOS = ["ND", "VT", "VPC", "VP", "VC", "NR", "VV", "VF", "NC", "VFEI", "PT"];
