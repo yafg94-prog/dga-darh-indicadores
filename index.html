@@ -290,27 +290,25 @@
         <!-- SECCIÓN R5 -->
         <div class="card" style="border-top-color: #16a085;">
             <h2>
-                <span>R5: Reporte Solicitudes CPA (con cruce Certificados 2026)</span>
+                <span>R5: Reporte Solicitudes CPA 2026</span>
                 <div class="descargas">
                     <a class="btn-descarga" href="DGA_Solicitudes.csv" download="DGA_Solicitudes.csv">📥 Solicitudes</a>
                     <a class="btn-descarga" href="DGA_Certificados_2026.csv" download="DGA_Certificados_2026.csv">📥 Certificados 2026</a>
                 </div>
             </h2>
-            <p class="desc">Ingresos 2026 (solicitudes) cruzados con certificados 2026 por nombre normalizado. <strong>Egresos</strong> = solicitudes con certificado coincidente. <strong>Pendientes Stock</strong> = solicitudes sin certificado. <strong>Huérfanos</strong> = certificados sin solicitud 2026.</p>
+            <p class="desc">Total Ingresos = solicitudes + certificados 2026. <strong>Egresos</strong> = total certificados 2026. <strong>Pendientes Stock</strong> = solicitudes sin certificado.</p>
 
-            <div class="grid" style="grid-template-columns: repeat(5, 1fr);">
+            <div class="grid" style="grid-template-columns: repeat(3, 1fr);">
                 <div class="stat" style="border-left-color: #003366;"><h3>Total Ingresos 2026</h3><p id="r5_ingresos">0</p></div>
-                <div class="stat" style="border-left-color: #27ae60;"><h3>Egresos (Cruce Cert.)</h3><p id="r5_egresos" style="color:#27ae60;">0</p></div>
+                <div class="stat" style="border-left-color: #27ae60;"><h3>Egresos</h3><p id="r5_egresos" style="color:#27ae60;">0</p></div>
                 <div class="stat" style="border-left-color: #f39c12;"><h3>Pendientes Stock</h3><p id="r5_pendientes" style="color:#f39c12;">0</p></div>
-                <div class="stat" style="border-left-color: #16a085;"><h3>Total Certificados 2026</h3><p id="r5_certs_total" style="color:#16a085;">0</p></div>
-                <div class="stat" style="border-left-color: #95a5a6;"><h3>Cert. Huérfanos</h3><p id="r5_certs_huerfanos" style="color:#95a5a6;">0</p></div>
             </div>
 
             <div class="desglose" id="r5_desglose">Cargando desglose...</div>
 
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:15px;">
                 <div>
-                    <div class="title-sec">Egresos vs Pendientes vs Huérfanos</div>
+                    <div class="title-sec">Egresos vs Pendientes Stock</div>
                     <div style="background:#fff; border:1px solid #eee; border-radius:8px; padding:12px;">
                         <canvas id="grafico_r5_estado" height="220"></canvas>
                     </div>
@@ -323,7 +321,6 @@
                                 <tr>
                                     <th>Procedencia</th>
                                     <th>Total</th>
-                                    <th>Egresos</th>
                                     <th>Pendientes Stock</th>
                                 </tr>
                             </thead>
@@ -339,10 +336,8 @@
                     <thead>
                         <tr>
                             <th>Región</th>
-                            <th>Total Ingresos</th>
-                            <th>Egresos (Cruce)</th>
+                            <th>Total</th>
                             <th>Pendientes Stock</th>
-                            <th>% Cruce</th>
                         </tr>
                     </thead>
                     <tbody id="r5_tbody_regiones"></tbody>
@@ -530,7 +525,7 @@
 
     </div>
 
-    <script src="app.js?v=25"></script>
+    <script src="app.js?v=26"></script>
 
     <!-- PROCESAMIENTO R3 SSD -->
     <script>
