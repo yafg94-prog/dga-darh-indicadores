@@ -2,6 +2,7 @@
    Dashboard Sábana S2 (Data Lake DARH) - app.js
    R4 corregido: todas las resoluciones 2026 con número y fecha
    + desglose por estado y región
+   R5: cruce Solicitudes ↔ Certificados 2026 por nombre normalizado
    ========================================================= */
 (function () {
     "use strict";
@@ -1397,31 +1398,39 @@
         }
     }
 
-    /* ---------- R5: Reporte Solicitudes CPA ---------- */
-    function clasificarEstadoSolicitudCPA(txt) {
-        const e = norm(txt);
-        if (!e) return "PENDIENTE";
+    /* ---------- R5: Reporte Solicitudes CPA (con cruce Certificados 2026) ---------- */
 
-        if (/RESUELT|FINALIZ|CERRAD|TERMINAD|EGRES|ARCHIVAD|CONCLUID|APROBAD|ACOGID|DENEGAD|DESISTID|RECHAZAD|NO\s+ACOGID|INADMISIB/.test(e)) {
-            return "EGRESO";
-        }
+    function normNombreCruce(s) {
+        if (!s) return "";
+        let t = String(s)
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toUpperCase();
 
-        if (/EN\s+PROCESO\s+ANALISIS|EN\s+PROCESO\s+DE\s+ANALISIS|EN\s+ANALISIS|EN\s+REVISION|EN\s+ESTUDIO|EN\s+EVALUACION/.test(e)) {
-            return "ANALISIS";
-        }
+        t = t.replace(/\b(Y\s+OTROS?|Y\s+OTRA)\b/g, " ");
+        t = t.replace(/\bSOCIEDAD\s+ANONIMA\b/g, " ");
+        t = t.replace(/\bS\.?\s*A\.?\b/g, " ");
+        t = t.replace(/\bLTDA\.?\b/g, " ");
+        t = t.replace(/\bLIMITADA\b/g, " ");
+        t = t.replace(/\bS\.?\s*P\.?\s*A\.?\b/g, " ");
+        t = t.replace(/\bE\.?\s*I\.?\s*R\.?\s*L\.?\b/g, " ");
+        t = t.replace(/\bEIRL\b/g, " ");
+        t = t.replace(/\bS\.?\s*A\.?\s*C\.?\b/g, " ");
+        t = t.replace(/\bSAC\b/g, " ");
+        t = t.replace(/\bEN\s+FORMACION\b/g, " ");
 
-        return "PENDIENTE";
+        t = t.replace(/[^A-Z0-9\s]/g, " ");
+        t = t.replace(/\s+/g, " ").trim();
+        return t;
     }
 
-    async function cargarSolicitudesCPA() {
+    async function cargarCSVApp(nombreArchivo) {
         const rutas = [
-            "DGA_Solicitudes.csv",
-            "./DGA_Solicitudes.csv",
-            "datos/DGA_Solicitudes.csv",
-            "../DGA_Solicitudes.csv"
+            nombreArchivo,
+            "./" + nombreArchivo,
+            "datos/" + nombreArchivo,
+            "../" + nombreArchivo
         ];
-
-        let data = null;
         for (const ruta of rutas) {
             try {
                 const resp = await fetch(ruta + "?t=" + Date.now(), { cache: "no-store" });
@@ -1431,15 +1440,59 @@
                 if (/^\s*<!DOCTYPE/i.test(txt) || /<html/i.test(txt.slice(0, 300))) continue;
                 const delim = detectarDelimitadorCSV(txt);
                 const parsed = parseCSVApp(txt, delim);
-                if (parsed.length > 0) { data = parsed; break; }
+                if (parsed.length > 0) return parsed;
             } catch (e) {}
         }
+        return null;
+    }
 
+    async function cargarCertificados2026() {
+        const data = await cargarCSVApp("DGA_Certificados_2026.csv");
+        if (!data || !data.length) return { total: 0, certs: [], porNombre: new Map() };
+
+        const certs = [];
+        const porNombre = new Map();
+        let id = 0;
+
+        for (const row of data) {
+            const anio = limpiar(obtenerProp(row, ["ANIODECERTIFICADO", "ANIO", "ANODECERTIFICADO"]));
+            if (anio && !/2026/.test(anio)) continue;
+
+            const nombre = limpiar(obtenerProp(row, ["NOMBREDEUSUARIOA", "NOMBRE", "NOMBREDEUSUARIO"]));
+            const nn = normNombreCruce(nombre);
+            const rut = limpiar(obtenerProp(row, ["RUT"]));
+            const expediente = limpiar(obtenerProp(row, ["NROEXPEDIENTESOL", "NROEXPEDIENTE"]));
+            const nroCert = limpiar(obtenerProp(row, ["NUMERODECERTIFICADO", "NUMEROCERTIFICADO"]));
+            const estado = limpiar(obtenerProp(row, ["ESTADO"]));
+            const procedencia = limpiar(obtenerProp(row, ["PROCEDENCIA"]));
+
+            const cert = {
+                id: id++,
+                nombre, nombreNorm: nn, rut, expediente,
+                nroCertificado: nroCert, estado, procedencia
+            };
+            certs.push(cert);
+            if (nn) {
+                if (!porNombre.has(nn)) porNombre.set(nn, []);
+                porNombre.get(nn).push(cert);
+            }
+        }
+
+        return { total: certs.length, certs, porNombre };
+    }
+
+    async function cargarSolicitudesCPA() {
+        const data = await cargarCSVApp("DGA_Solicitudes.csv");
         if (!data || !data.length) {
             const elDes = getEl("r5_desglose");
             if (elDes) elDes.innerHTML = `<span style="color:#c0392b;">No se pudo cargar <strong>DGA_Solicitudes.csv</strong>.</span>`;
             return;
         }
+
+        // Cargar certificados 2026 para cruce
+        const certsData = await cargarCertificados2026();
+        const totalCerts = certsData.total || 0;
+        const certsPorNombre = certsData.porNombre || new Map();
 
         const headers = Object.keys(data[0] || {});
         const findCol = (re) => headers.find(h => re.test(claveCol(h)));
@@ -1449,16 +1502,17 @@
         const cProcedencia = findCol(/PROCEDENCIA/) || headers[10];
         const cAnio = findCol(/ANIOSOLICITUD|ANOSOLICITUD|ANO/) || headers[1];
         const cNumero = findCol(/NUMEROSOLICITUD/) || headers[0];
+        const cNombre = findCol(/NOMBRESOLICITANTE|NOMBRE/) || headers[4];
 
         const unique = new Set();
-        let ingresos = 0;
-        let egresos = 0;
-        let enAnalisis = 0;
-        let pendientesOtros = 0;
+        let totalSol = 0;
+        let egresosCruce = 0;
+        let pendientesStock = 0;
 
         const porRegion = {};
         const porProcedencia = {};
-        const porEstado = {};
+        const porEstadoSol = {};
+        const certsUsados = new Set();
 
         for (const row of data) {
             const anioTxt = limpiar(row[cAnio] || "");
@@ -1469,123 +1523,130 @@
             if (key && unique.has(key)) continue;
             if (key) unique.add(key);
 
-            const estadoTxt = row[cEstado] || "";
-            const clasif = clasificarEstadoSolicitudCPA(estadoTxt);
+            const nombre = limpiar(row[cNombre] || "");
+            const nn = normNombreCruce(nombre);
+            const certsMatch = certsPorNombre.get(nn) || [];
+            const tieneCert = certsMatch.length > 0;
 
             const region = limpiar(row[cRegion] || "Sin Región");
             const procedencia = limpiar(row[cProcedencia] || "Sin Procedencia");
+            const estadoTxt = row[cEstado] || "Sin Estado";
 
-            ingresos++;
+            totalSol++;
+            porEstadoSol[limpiar(estadoTxt)] = (porEstadoSol[limpiar(estadoTxt)] || 0) + 1;
 
-            if (clasif === "EGRESO") egresos++;
-            else if (clasif === "ANALISIS") enAnalisis++;
-            else pendientesOtros++;
-
-            if (!porRegion[region]) {
-                porRegion[region] = { total: 0, egresos: 0, analisis: 0, pendientesOtros: 0 };
-            }
+            if (!porRegion[region]) porRegion[region] = { total: 0, egresos: 0, pendientes: 0 };
             porRegion[region].total++;
-            if (clasif === "EGRESO") porRegion[region].egresos++;
-            else if (clasif === "ANALISIS") porRegion[region].analisis++;
-            else porRegion[region].pendientesOtros++;
 
-            if (!porProcedencia[procedencia]) {
-                porProcedencia[procedencia] = { total: 0, egresos: 0, analisis: 0, pendientesOtros: 0 };
-            }
+            if (!porProcedencia[procedencia]) porProcedencia[procedencia] = { total: 0, egresos: 0, pendientes: 0 };
             porProcedencia[procedencia].total++;
-            if (clasif === "EGRESO") porProcedencia[procedencia].egresos++;
-            else if (clasif === "ANALISIS") porProcedencia[procedencia].analisis++;
-            else porProcedencia[procedencia].pendientesOtros++;
 
-            const estadoNorm = estadoTxt ? limpiar(estadoTxt) : "Sin Estado";
-            porEstado[estadoNorm] = (porEstado[estadoNorm] || 0) + 1;
+            if (tieneCert) {
+                egresosCruce++;
+                porRegion[region].egresos++;
+                porProcedencia[procedencia].egresos++;
+                for (const cert of certsMatch) certsUsados.add(cert.id);
+            } else {
+                pendientesStock++;
+                porRegion[region].pendientes++;
+                porProcedencia[procedencia].pendientes++;
+            }
         }
 
-        const pendientesTotal = enAnalisis + pendientesOtros;
+        const certsHuerfanos = totalCerts - certsUsados.size;
+        const pctCruce = totalSol > 0 ? ((egresosCruce / totalSol) * 100).toFixed(1) : "0.0";
 
-        setText("r5_ingresos", fmtNum(ingresos));
-        setText("r5_egresos", fmtNum(egresos));
-        setText("r5_analisis", fmtNum(enAnalisis));
-        setText("r5_pendientes", fmtNum(pendientesTotal));
+        // Cards
+        setText("r5_ingresos", fmtNum(totalSol));
+        setText("r5_egresos", fmtNum(egresosCruce));
+        setText("r5_pendientes", fmtNum(pendientesStock));
+        setText("r5_certs_total", fmtNum(totalCerts));
+        setText("r5_certs_huerfanos", fmtNum(certsHuerfanos));
 
+        // Desglose
         const elDes = getEl("r5_desglose");
         if (elDes) {
-            const partesEstado = Object.entries(porEstado)
+            const partesEstado = Object.entries(porEstadoSol)
                 .sort((a, b) => b[1] - a[1])
+                .slice(0, 5)
                 .map(([k, v]) => `<strong>${k}:</strong> ${v}`)
                 .join(" | ");
 
             elDes.innerHTML = `
-                <strong>Total Solicitudes CPA 2026:</strong> ${fmtNum(ingresos)} 
-                &nbsp;|&nbsp; <strong>Egresos:</strong> ${fmtNum(egresos)} 
-                &nbsp;|&nbsp; <strong>En Proceso Análisis:</strong> ${fmtNum(enAnalisis)} 
-                &nbsp;|&nbsp; <strong>Pendientes (Total):</strong> ${fmtNum(pendientesTotal)} <em>(incluye En Proceso Análisis + Pendiente: ${fmtNum(pendientesOtros)})</em><br>
-                <span style="display:inline-block; margin-top:4px;"><strong>Detalle por estado en planilla:</strong> ${partesEstado || "Sin datos"}</span>
+                <strong>Total Solicitudes CPA 2026:</strong> ${fmtNum(totalSol)} 
+                &nbsp;|&nbsp; <strong>Egresos (cruce):</strong> ${fmtNum(egresosCruce)} 
+                &nbsp;|&nbsp; <strong>Pendientes Stock:</strong> ${fmtNum(pendientesStock)} 
+                &nbsp;|&nbsp; <strong>% Cruce:</strong> ${pctCruce}%<br>
+                <strong>Total Certificados 2026:</strong> ${fmtNum(totalCerts)} 
+                &nbsp;|&nbsp; <strong>Cruzados:</strong> ${fmtNum(certsUsados.size)} 
+                &nbsp;|&nbsp; <strong>Huérfanos:</strong> ${fmtNum(certsHuerfanos)}<br>
+                <span style="display:inline-block; margin-top:4px;"><strong>Estados planilla solicitud:</strong> ${partesEstado || "Sin datos"}</span>
+                <span style="display:inline-block; margin-top:4px; color:#666; font-size:11px;"><em>Egresos y Pendientes se calculan por cruce de nombre normalizado (no por estado en planilla).</em></span>
             `;
         }
 
+        // Tabla procedencia
         const tbodyProc = getEl("r5_tbody_procedencia");
         if (tbodyProc) {
             const filas = Object.entries(porProcedencia)
                 .sort((a, b) => b[1].total - a[1].total)
-                .map(([proc, o]) => {
-                    const pendTot = o.analisis + o.pendientesOtros;
-                    return `
+                .map(([proc, o]) => `
                     <tr>
                         <td style="text-align:left;">${proc}</td>
                         <td><strong>${o.total}</strong></td>
                         <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
-                        <td style="color:#3498db; font-weight:600;">${o.analisis}</td>
-                        <td style="color:#f39c12; font-weight:600;">${pendTot}</td>
-                    </tr>`;
-                }).join("");
-            tbodyProc.innerHTML = filas || `<tr><td colspan="5">Sin registros</td></tr>`;
+                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
+                    </tr>
+                `).join("");
+            tbodyProc.innerHTML = filas || `<tr><td colspan="4">Sin registros</td></tr>`;
         }
 
+        // Tabla región
         const tbodyReg = getEl("r5_tbody_regiones");
         const tfootReg = getEl("r5_tfoot_regiones");
         if (tbodyReg) {
             const filas = Object.entries(porRegion)
                 .sort((a, b) => b[1].total - a[1].total)
                 .map(([reg, o]) => {
-                    const pendTot = o.analisis + o.pendientesOtros;
+                    const pct = o.total > 0 ? ((o.egresos / o.total) * 100).toFixed(1) + "%" : "0%";
                     return `
-                    <tr>
-                        <td style="text-align:left;">${reg}</td>
-                        <td><strong>${o.total}</strong></td>
-                        <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
-                        <td style="color:#3498db; font-weight:600;">${o.analisis}</td>
-                        <td style="color:#f39c12; font-weight:600;">${pendTot}</td>
-                    </tr>`;
+                        <tr>
+                            <td style="text-align:left;">${reg}</td>
+                            <td><strong>${o.total}</strong></td>
+                            <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
+                            <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
+                            <td>${pct}</td>
+                        </tr>`;
                 }).join("");
             tbodyReg.innerHTML = filas || `<tr><td colspan="5">Sin registros</td></tr>`;
         }
         if (tfootReg) {
             tfootReg.innerHTML = `<tr>
                 <td>TOTAL GENERAL</td>
-                <td>${fmtNum(ingresos)}</td>
-                <td>${fmtNum(egresos)}</td>
-                <td>${fmtNum(enAnalisis)}</td>
-                <td>${fmtNum(pendientesTotal)}</td>
+                <td>${fmtNum(totalSol)}</td>
+                <td>${fmtNum(egresosCruce)}</td>
+                <td>${fmtNum(pendientesStock)}</td>
+                <td>${pctCruce}%</td>
             </tr>`;
         }
 
+        // Gráfico
         const ctx = getEl("grafico_r5_estado");
         if (ctx && window.Chart) {
             if (chartR5) { try { chartR5.destroy(); } catch (e) {} chartR5 = null; }
             chartR5 = new Chart(ctx.getContext("2d"), {
                 type: "doughnut",
                 data: {
-                    labels: ["Egresos", "En Proceso Análisis", "Pendiente (otros)"],
+                    labels: ["Egresos (cruce)", "Pendientes Stock", "Cert. Huérfanos"],
                     datasets: [{
-                        data: [egresos, enAnalisis, pendientesOtros],
-                        backgroundColor: ["#27ae60", "#3498db", "#f39c12"]
+                        data: [egresosCruce, pendientesStock, certsHuerfanos],
+                        backgroundColor: ["#27ae60", "#f39c12", "#95a5a6"]
                     }]
                 },
                 options: {
                     responsive: true,
                     plugins: {
-                        title: { display: true, text: "Estado de Solicitudes CPA 2026" },
+                        title: { display: true, text: "Solicitudes CPA 2026 (por cruce con certificados)" },
                         legend: { position: "top" }
                     }
                 }
