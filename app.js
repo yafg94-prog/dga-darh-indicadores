@@ -2,7 +2,9 @@
    Dashboard Sábana S2 (Data Lake DARH) - app.js
    R4 corregido: todas las resoluciones 2026 con número y fecha
    + desglose por estado y región
-   R5: cruce Solicitudes ↔ Certificados 2026 por nombre normalizado
+   R5: Total Ingresos = solicitudes + certificados 2026
+       Egresos = total certificados 2026
+       Pendientes Stock = solicitudes sin certificado
    ========================================================= */
 (function () {
     "use strict";
@@ -610,17 +612,16 @@
         const colsAnio = findCols(/^(ANO|ANIO|YEAR|PERIODO)$/);
         const colsUnidad = findCols(/UNIDAD.*RESOL|UNIDAD.*DOCUMENTO|UNIDAD RESOLUCION/);
 
-        // Columnas de Número Resolución y Fecha Resolución (priorizar las correctas)
         const colsNumRes = findCols(/NUMERO.*(RES|R)|NRO.*(RES|R)|N.*RESOL|NUM.*RESOL|RESOLUCION.*(NUM|NRO)|NUMERORESOL|NUMEROR/);
         const colsFechaResM = findCols(/FECHA.*(RES|RESOL|DICTAMEN)|FECHARES|FECHARESOL/);
 
         let colL = null;
         if (colsNumRes.length > 0) colL = colsNumRes[0];
-        else if (headers.length > 11) colL = headers[11]; // Respaldo: columna L "Número R"
+        else if (headers.length > 11) colL = headers[11];
 
         let colM = null;
         if (colsFechaResM.length > 0) colM = colsFechaResM[0];
-        else if (headers.length > 12) colM = headers[12]; // Respaldo: columna M "Fecha Res"
+        else if (headers.length > 12) colM = headers[12];
 
         const colA = headers.length > 0 ? headers[0] : null;
 
@@ -637,7 +638,6 @@
             if (!region) region = "SIN REGIÓN";
             else if (/^\d+$/.test(region)) region = "REGIÓN " + region;
 
-            // Número resolución (priorizar columnas de resolución, no N° Doc)
             let numRawR4 = "";
             for (const c of colsNumRes) {
                 const v = limpiar(row[c]);
@@ -645,7 +645,6 @@
             }
             if (!numRawR4 && colL) numRawR4 = limpiar(row[colL]);
 
-            // Fecha resolución (priorizar Fecha Res / Fecha Resolución)
             let fechaRawR4 = "";
             for (const c of colsFechaResM) {
                 const v = limpiar(row[c]);
@@ -664,7 +663,7 @@
             const numKey = normalizarNumeroClave(numRawR4);
             const fechaKey = normalizarFechaClave(fechaRawR4);
 
-            /* --- R4: todas las resoluciones únicas 2026 con número y fecha --- */
+            /* --- R4 --- */
             if (Number(anioRes) === 2026 && numeroResolucionValido(numRawR4)) {
                 let unidad = "";
                 for (const c of colsUnidad) {
@@ -698,7 +697,7 @@
                 }
             }
 
-            /* --- R6: solo expedientes resueltos --- */
+            /* --- R6 --- */
             const estadoTxt = colsEstado.map(c => row[c]).join(" ");
             const resultado = clasificarEstadoResuelto(estadoTxt);
             if (!resultado) continue;
@@ -1398,7 +1397,7 @@
         }
     }
 
-    /* ---------- R5: Reporte Solicitudes CPA (con cruce Certificados 2026) ---------- */
+    /* ---------- R5 ---------- */
 
     function normNombreCruce(s) {
         if (!s) return "";
@@ -1489,7 +1488,6 @@
             return;
         }
 
-        // Cargar certificados 2026 para cruce
         const certsData = await cargarCertificados2026();
         const totalCerts = certsData.total || 0;
         const certsPorNombre = certsData.porNombre || new Map();
@@ -1497,7 +1495,6 @@
         const headers = Object.keys(data[0] || {});
         const findCol = (re) => headers.find(h => re.test(claveCol(h)));
 
-        const cEstado = findCol(/ESTADOSOLICITUD|ESTADO/) || headers[5];
         const cRegion = findCol(/REGION/) || headers[8];
         const cProcedencia = findCol(/PROCEDENCIA/) || headers[10];
         const cAnio = findCol(/ANIOSOLICITUD|ANOSOLICITUD|ANO/) || headers[1];
@@ -1506,13 +1503,10 @@
 
         const unique = new Set();
         let totalSol = 0;
-        let egresosCruce = 0;
         let pendientesStock = 0;
 
         const porRegion = {};
         const porProcedencia = {};
-        const porEstadoSol = {};
-        const certsUsados = new Set();
 
         for (const row of data) {
             const anioTxt = limpiar(row[cAnio] || "");
@@ -1525,67 +1519,42 @@
 
             const nombre = limpiar(row[cNombre] || "");
             const nn = normNombreCruce(nombre);
-            const certsMatch = certsPorNombre.get(nn) || [];
-            const tieneCert = certsMatch.length > 0;
+            const tieneCert = (certsPorNombre.get(nn) || []).length > 0;
 
             const region = limpiar(row[cRegion] || "Sin Región");
             const procedencia = limpiar(row[cProcedencia] || "Sin Procedencia");
-            const estadoTxt = row[cEstado] || "Sin Estado";
 
             totalSol++;
-            porEstadoSol[limpiar(estadoTxt)] = (porEstadoSol[limpiar(estadoTxt)] || 0) + 1;
 
-            if (!porRegion[region]) porRegion[region] = { total: 0, egresos: 0, pendientes: 0 };
+            if (!porRegion[region]) porRegion[region] = { total: 0, pendientes: 0 };
             porRegion[region].total++;
 
-            if (!porProcedencia[procedencia]) porProcedencia[procedencia] = { total: 0, egresos: 0, pendientes: 0 };
+            if (!porProcedencia[procedencia]) porProcedencia[procedencia] = { total: 0, pendientes: 0 };
             porProcedencia[procedencia].total++;
 
-            if (tieneCert) {
-                egresosCruce++;
-                porRegion[region].egresos++;
-                porProcedencia[procedencia].egresos++;
-                for (const cert of certsMatch) certsUsados.add(cert.id);
-            } else {
+            if (!tieneCert) {
                 pendientesStock++;
                 porRegion[region].pendientes++;
                 porProcedencia[procedencia].pendientes++;
             }
         }
 
-        const certsHuerfanos = totalCerts - certsUsados.size;
-        const pctCruce = totalSol > 0 ? ((egresosCruce / totalSol) * 100).toFixed(1) : "0.0";
+        const totalIngresos = totalCerts + totalSol;
 
-        // Cards
-        setText("r5_ingresos", fmtNum(totalSol));
-        setText("r5_egresos", fmtNum(egresosCruce));
+        setText("r5_ingresos", fmtNum(totalIngresos));
+        setText("r5_egresos", fmtNum(totalCerts));
         setText("r5_pendientes", fmtNum(pendientesStock));
-        setText("r5_certs_total", fmtNum(totalCerts));
-        setText("r5_certs_huerfanos", fmtNum(certsHuerfanos));
 
-        // Desglose
         const elDes = getEl("r5_desglose");
         if (elDes) {
-            const partesEstado = Object.entries(porEstadoSol)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 5)
-                .map(([k, v]) => `<strong>${k}:</strong> ${v}`)
-                .join(" | ");
-
             elDes.innerHTML = `
-                <strong>Total Solicitudes CPA 2026:</strong> ${fmtNum(totalSol)} 
-                &nbsp;|&nbsp; <strong>Egresos (cruce):</strong> ${fmtNum(egresosCruce)} 
-                &nbsp;|&nbsp; <strong>Pendientes Stock:</strong> ${fmtNum(pendientesStock)} 
-                &nbsp;|&nbsp; <strong>% Cruce:</strong> ${pctCruce}%<br>
-                <strong>Total Certificados 2026:</strong> ${fmtNum(totalCerts)} 
-                &nbsp;|&nbsp; <strong>Cruzados:</strong> ${fmtNum(certsUsados.size)} 
-                &nbsp;|&nbsp; <strong>Huérfanos:</strong> ${fmtNum(certsHuerfanos)}<br>
-                <span style="display:inline-block; margin-top:4px;"><strong>Estados planilla solicitud:</strong> ${partesEstado || "Sin datos"}</span>
-                <span style="display:inline-block; margin-top:4px; color:#666; font-size:11px;"><em>Egresos y Pendientes se calculan por cruce de nombre normalizado (no por estado en planilla).</em></span>
+                <strong>Total Ingresos 2026:</strong> ${fmtNum(totalIngresos)} 
+                <span style="color:#666; font-size:11px;">(Solicitudes ${fmtNum(totalSol)} + Certificados ${fmtNum(totalCerts)})</span>
+                &nbsp;|&nbsp; <strong>Egresos:</strong> ${fmtNum(totalCerts)} 
+                &nbsp;|&nbsp; <strong>Pendientes Stock:</strong> ${fmtNum(pendientesStock)}
             `;
         }
 
-        // Tabla procedencia
         const tbodyProc = getEl("r5_tbody_procedencia");
         if (tbodyProc) {
             const filas = Object.entries(porProcedencia)
@@ -1594,59 +1563,50 @@
                     <tr>
                         <td style="text-align:left;">${proc}</td>
                         <td><strong>${o.total}</strong></td>
-                        <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
                         <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
                     </tr>
                 `).join("");
-            tbodyProc.innerHTML = filas || `<tr><td colspan="4">Sin registros</td></tr>`;
+            tbodyProc.innerHTML = filas || `<tr><td colspan="3">Sin registros</td></tr>`;
         }
 
-        // Tabla región
         const tbodyReg = getEl("r5_tbody_regiones");
         const tfootReg = getEl("r5_tfoot_regiones");
         if (tbodyReg) {
             const filas = Object.entries(porRegion)
                 .sort((a, b) => b[1].total - a[1].total)
-                .map(([reg, o]) => {
-                    const pct = o.total > 0 ? ((o.egresos / o.total) * 100).toFixed(1) + "%" : "0%";
-                    return `
-                        <tr>
-                            <td style="text-align:left;">${reg}</td>
-                            <td><strong>${o.total}</strong></td>
-                            <td style="color:#27ae60; font-weight:600;">${o.egresos}</td>
-                            <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
-                            <td>${pct}</td>
-                        </tr>`;
-                }).join("");
-            tbodyReg.innerHTML = filas || `<tr><td colspan="5">Sin registros</td></tr>`;
+                .map(([reg, o]) => `
+                    <tr>
+                        <td style="text-align:left;">${reg}</td>
+                        <td><strong>${o.total}</strong></td>
+                        <td style="color:#f39c12; font-weight:600;">${o.pendientes}</td>
+                    </tr>
+                `).join("");
+            tbodyReg.innerHTML = filas || `<tr><td colspan="3">Sin registros</td></tr>`;
         }
         if (tfootReg) {
             tfootReg.innerHTML = `<tr>
                 <td>TOTAL GENERAL</td>
                 <td>${fmtNum(totalSol)}</td>
-                <td>${fmtNum(egresosCruce)}</td>
                 <td>${fmtNum(pendientesStock)}</td>
-                <td>${pctCruce}%</td>
             </tr>`;
         }
 
-        // Gráfico
         const ctx = getEl("grafico_r5_estado");
         if (ctx && window.Chart) {
             if (chartR5) { try { chartR5.destroy(); } catch (e) {} chartR5 = null; }
             chartR5 = new Chart(ctx.getContext("2d"), {
                 type: "doughnut",
                 data: {
-                    labels: ["Egresos (cruce)", "Pendientes Stock", "Cert. Huérfanos"],
+                    labels: ["Egresos", "Pendientes Stock"],
                     datasets: [{
-                        data: [egresosCruce, pendientesStock, certsHuerfanos],
-                        backgroundColor: ["#27ae60", "#f39c12", "#95a5a6"]
+                        data: [totalCerts, pendientesStock],
+                        backgroundColor: ["#27ae60", "#f39c12"]
                     }]
                 },
                 options: {
                     responsive: true,
                     plugins: {
-                        title: { display: true, text: "Solicitudes CPA 2026 (por cruce con certificados)" },
+                        title: { display: true, text: "Solicitudes CPA 2026" },
                         legend: { position: "top" }
                     }
                 }
