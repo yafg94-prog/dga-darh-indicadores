@@ -5,6 +5,8 @@
    R5: Total Ingresos = solicitudes + certificados 2026
        Egresos = total certificados 2026
        Pendientes Stock = solicitudes sin certificado
+   R8: Obras con segmentación por tipo (VP / VC)
+   R9: Derechos Provisionales (solo DP)
    ========================================================= */
 (function () {
     "use strict";
@@ -1548,9 +1550,8 @@
         const elDes = getEl("r5_desglose");
         if (elDes) {
             elDes.innerHTML = `
-                <strong>Total Ingresos 2026:</strong> ${fmtNum(totalIngresos)} 
-                <span style="color:#666; font-size:11px;">(Solicitudes ${fmtNum(totalSol)} + Certificados ${fmtNum(totalCerts)})</span>
-                &nbsp;|&nbsp; <strong>Egresos:</strong> ${fmtNum(totalCerts)} 
+                <strong>Total Ingresos 2026:</strong> ${fmtNum(totalIngresos)}
+                &nbsp;|&nbsp; <strong>Egresos:</strong> ${fmtNum(totalCerts)}
                 &nbsp;|&nbsp; <strong>Pendientes Stock:</strong> ${fmtNum(pendientesStock)}
             `;
         }
@@ -1725,21 +1726,40 @@
             setText("r8_vc_pen", fmtNum(vc.pendientes || 0));
             const elVc = getEl("r8_vc_estados");
             if (elVc) elVc.innerHTML = vcTotal2026 > 0 ? generarDesgloseHTML(vcDesglose, "2026") : "Sin desglose 2026";
+
+            const tbodyTipos = getEl("r8_tbody_tipos");
+            if (tbodyTipos) {
+                const totalObras2026 = vpTotal2026 + vcTotal2026;
+                const totalPend = Number(vp.pendientes || 0) + Number(vc.pendientes || 0);
+                const totalHist = Number(vp.total || 0) + Number(vc.total || 0);
+                tbodyTipos.innerHTML = `
+                    <tr>
+                        <td style="text-align:left;">VP - Modificación de Cauce</td>
+                        <td>${fmtNum(vpTotal2026)}</td>
+                        <td>${fmtNum(vp.pendientes || 0)}</td>
+                        <td>${fmtNum(vp.total || 0)}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">VC - Construcción</td>
+                        <td>${fmtNum(vcTotal2026)}</td>
+                        <td>${fmtNum(vc.pendientes || 0)}</td>
+                        <td>${fmtNum(vc.total || 0)}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;"><strong>Total Obras</strong></td>
+                        <td><strong>${fmtNum(totalObras2026)}</strong></td>
+                        <td><strong>${fmtNum(totalPend)}</strong></td>
+                        <td><strong>${fmtNum(totalHist)}</strong></td>
+                    </tr>
+                `;
+            }
         } catch (e) { console.error("[R8] Error:", e); }
 
         try {
             const dp = d.r9_dp || { total: 0, resueltos: 0, pendientes: 0, estados: {} };
             const dpEx = excel2026ByType.DP || { resueltos_2026: 0, estados_2026: {} };
-            const baseDP = Number(dp.resueltos) > 0 ? Number(dp.resueltos) : (dpEx.resueltos_2026 || 0);
-            const ptTotal = ptData2026.total || 0;
-            const totalDP = baseDP + ptTotal;
-
+            const totalDP = Number(dp.resueltos) > 0 ? Number(dp.resueltos) : (dpEx.resueltos_2026 || 0);
             const estadosDP = { ...(dpEx.estados_2026 || {}) };
-            if (ptTotal > 0) {
-                if (ptData2026.porEstado.APROBADO) estadosDP["Aprobada"] = (estadosDP["Aprobada"] || 0) + ptData2026.porEstado.APROBADO;
-                if (ptData2026.porEstado.DENEGADO) estadosDP["Denegada"] = (estadosDP["Denegada"] || 0) + ptData2026.porEstado.DENEGADO;
-                if (ptData2026.porEstado.DESISTIDO) estadosDP["Desistida"] = (estadosDP["Desistida"] || 0) + ptData2026.porEstado.DESISTIDO;
-            }
             const desDP = reconciliarDesglose(totalDP, estadosDP);
 
             setText("r9_res", fmtNum(totalDP));
