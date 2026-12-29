@@ -296,7 +296,7 @@
                     <a class="btn-descarga" href="DGA_Certificados_2026.csv" download="DGA_Certificados_2026.csv">📥 Certificados 2026</a>
                 </div>
             </h2>
-            <p class="desc">Reporte consolidado de solicitudes y certificados 2026.</p>
+            <p class="desc">Reporte consolidado 2026.</p>
 
             <div class="grid" style="grid-template-columns: repeat(3, 1fr);">
                 <div class="stat" style="border-left-color: #003366;"><h3>Total Ingresos 2026</h3><p id="r5_ingresos">0</p></div>
@@ -410,11 +410,25 @@
             <!-- R8 -->
             <div class="card" style="border-top-color: #1abc9c;">
                 <h2>
-                    <span>R8: Obras (VP y VC)</span>
+                    <span>R8: Obras (segmentación por tipo)</span>
                     <div class="descargas">
                         <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Excel</a>
                     </div>
                 </h2>
+                <p class="desc">Obras con segmentación por tipo: Modificación de Cauce (VP) y Construcción (VC).</p>
+
+                <div class="title-sec">Obras por Tipo</div>
+                <table class="tabla-regiones">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Resueltos 2026</th>
+                            <th>Pendientes</th>
+                            <th>Total Histórico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="r8_tbody_tipos"></tbody>
+                </table>
 
                 <div class="title-sec">Modificación de Cauce (VP)</div>
                 <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap: 8px; align-items: center;">
@@ -454,10 +468,9 @@
             <!-- R9 -->
             <div class="card" style="border-top-color: #f1c40f;">
                 <h2>
-                    <span>R9: Reporte de DP</span>
+                    <span>R9: Derechos Provisionales</span>
                     <div class="descargas">
                         <a class="btn-descarga" href="datos_darh.xlsx" download="datos_darh.xlsx">📥 Excel</a>
-                        <a class="btn-descarga" href="Reporte_Expedientes_PT_2026-12-18.xlsx" download="Reporte_Expedientes_PT_2026-12-18.xlsx">📥 PT</a>
                     </div>
                 </h2>
                 <p class="desc">Derechos Provisionales.</p>
@@ -525,7 +538,7 @@
 
     </div>
 
-    <script src="app.js?v=27"></script>
+    <script src="app.js?v=28"></script>
 
     <!-- PROCESAMIENTO R3 SSD -->
     <script>
